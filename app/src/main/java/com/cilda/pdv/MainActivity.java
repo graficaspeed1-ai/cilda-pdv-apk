@@ -131,6 +131,7 @@ public class MainActivity extends Activity {
             else if ("/sync.js".equals(path)) asset = "cilda/sync.js";
             else if ("/config.js".equals(path)) asset = "cilda/config.js";
             else if ("/boot.js".equals(path)) asset = "cilda/boot.js";
+            else if ("/identifica.html".equals(path)) { asset = "cilda/identifica.html"; mime = "text/html"; }
             else if ("/compat.js".equals(path)) asset = "cilda/compat.js";
             if (asset == null) return null;
             return new WebResourceResponse(mime, "UTF-8", getAssets().open(asset));
