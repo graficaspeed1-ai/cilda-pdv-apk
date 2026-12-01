@@ -2,7 +2,7 @@ name: Build CILDA PDV APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, feature/cilda-identifica-produtos ]
   workflow_dispatch:
 
 jobs:
@@ -28,6 +28,9 @@ jobs:
 
       - name: Fetch and transpile PDV scripts for Android 4.4.4
         run: TSC_BIN="$(command -v tsc)" bash tools/prepare-android44-assets.sh
+
+      - name: Check Android 4.4 identification page
+        run: node tools/identifica-android44-check.js
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
