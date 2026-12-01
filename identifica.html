@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#281a35">
+<title>CILDA Identifica Produtos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2f6;color:#2a1b3d;font:16px Arial,sans-serif}header{background:#281a35;color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}header b{font: bold 22px Georgia,serif;letter-spacing:1px}header span{font-size:12px;color:#e8c6d8}main{max-width:900px;margin:0 auto;padding:18px}.panel{background:#fff;border:1px solid #e7e0eb;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(42,27,61,.04)}h1{font: bold 23px Georgia,serif;margin:0 0 8px}h2{font: bold 19px Georgia,serif;margin:0 0 12px}.muted{color:#71677a;font-size:14px;line-height:1.5}.scanrow{display:flex;gap:8px}input,select,button{font:inherit;border-radius:11px;min-height:46px;padding:10px 13px;border:1px solid #ddd4e3}input,select{background:#fff;width:100%;min-width:0;color:#2a1b3d}button{background:#281a35;color:white;border:0;font-weight:bold;cursor:pointer}button.secondary{background:#f1edf4;color:#2a1b3d;border:1px solid #e4dce9}button:disabled{opacity:.5}#video{width:100%;max-height:360px;background:#16121a;border-radius:12px;display:none;margin-top:12px;object-fit:cover}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.status{padding:10px 12px;background:#f5f1f7;border-radius:10px;font-size:14px;margin-top:10px}.good{color:#167447}.bad{color:#a12d5f}.product{display:flex;gap:14px;align-items:flex-start}.product img{width:94px;height:94px;object-fit:contain;border:1px solid #eee;border-radius:10px;background:white}.product strong{font-size:19px}.field{margin-top:11px}.field label{display:block;font-size:13px;color:#6c6275;margin-bottom:5px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1;min-width:130px}.hidden{display:none!important}.foot{font-size:12px;color:#786f80;text-align:center;padding:8px}@media(max-width:560px){main{padding:12px}.panel{padding:14px}.scanrow{flex-direction:column}.scanrow button{width:100%}.product img{width:76px;height:76px}}
+</style>
+</head>
+<body>
+<header><b>CILDA</b><span>IDENTIFICA PRODUTOS</span></header>
+<main>
+<section class="panel">
+<h1>Leia o código de barras</h1>
+<p class="muted">Aponte a câmera para o código ou conecte um leitor USB/Bluetooth. O cadastro será consultado no CILDA PDV.</p>
+<div class="scanrow"><input id="barcode" inputmode="numeric" autocomplete="off" placeholder="Digite ou leia o código de barras"><button id="search">IDENTIFICAR</button></div>
+<div class="actions"><button id="camera">ABRIR CÂMERA</button><button class="secondary" id="stop">FECHAR CÂMERA</button></div>
+<video id="video" playsinline muted></video>
+<div id="status" class="status">Aguardando leitura. Faça login no CILDA PDV neste mesmo navegador.</div>
+</section>
+<section id="result" class="panel hidden">
+<h2>Resultado da identificação</h2>
+<div id="productView"></div>
+<div class="actions"><button id="saveBarcode" class="secondary">Vincular código a produto existente</button><button id="newProduct">Cadastrar no CILDA PDV</button></div>
+</section>
+<section id="editor" class="panel hidden">
+<h2 id="editorTitle">Novo produto</h2>
+<div class="field"><label for="name">Nome do produto</label><input id="name" placeholder="Nome identificado ou digite"></div>
+<div class="row">
+<div class="field"><label for="brand">Marca</label><input id="brand" placeholder="Marca"></div>
+<div class="field"><label for="category">Categoria</label><input id="category" placeholder="Ex.: Bijuterias"></div>
+</div>
+<div class="row">
+<div class="field"><label for="price">Preço de venda (R$)</label><input id="price" type="number" min="0" step="0.01" placeholder="0,00"></div>
+<div class="field"><label for="sku">Referência / SKU</label><input id="sku" placeholder="Opcional"></div>
+</div>
+<div class="field"><label for="barcodeEdit">Código de barras</label><input id="barcodeEdit" readonly></div>
+<div class="actions"><button id="save">SALVAR NO CADASTRO</button><button id="cancel" class="secondary">CANCELAR</button></div>
+</section>
+<div class="foot">CILDA Biju e Acessórios · Sincronizado com o cadastro da loja</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.56.0/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+'use strict';
+var SUPABASE_URL='https://cxawkwfrvdvrnxpofadr.supabase.co';
+var SUPABASE_KEY='sb_publishable_WPXzMqXQ08r3pH3ttfeBHA_m1WvCGvT';
+var client=null,storeId=null,profile=null,snapshot=null,products=[],currentCode='',external=null,existing=null,reader=null,stream=null,scanTimer=null;
+function el(id){return document.getElementById(id)}
+function say(t,kind){el('status').className='status '+(kind||'');el('status').textContent=t}
+function clean(s){return String(s==null?'':s).replace(/^\s+|\s+$/g,'')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function money(n){return 'R$ '+(Number(n)||0).toFixed(2).replace('.',',')}
+function validCode(s){return /^[0-9]{8,14}$/.test(s)}
+function findProduct(code){var i,p;for(i=0;i<products.length;i++){p=products[i]||{};if(String(p.barcode||p.ean||p.gtin||'')===code||String(p.sku||'')===code||String(p.code||'')===code)return p;}return null}
+function authKey(){return 'sb-cxawkwfrvdvrnxpofadr-auth-token'}
+function init(){
+ if(!window.supabase||!window.supabase.createClient){say('Não foi possível carregar a conexão. Verifique a internet.','bad');return}
+ client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ client.auth.getSession().then(function(r){
+  if(r.error||!r.data.session){say('Entre primeiro no CILDA PDV com seu usuário e abra esta tela no mesmo navegador.','bad');return}
+  loadStore();
+ });
+}
+function loadStore(){
+ client.auth.getUser().then(function(r){
+  if(r.error||!r.data.user){say('Sessão não encontrada. Entre novamente no CILDA PDV.','bad');return}
+  client.from('profiles').select('store_id,role').eq('user_id',r.data.user.id).single().then(function(p){
+   if(p.error||!p.data||!p.data.store_id){say('Seu usuário ainda não está vinculado a uma loja no CILDA PDV.','bad');return}
+   profile=p.data;storeId=p.data.store_id;loadSnapshot();
+  });
+ });
+}
+function loadSnapshot(done){
+ client.from('snapshots').select('store_id,data,rev').eq('store_id',storeId).single().then(function(r){
+  if(r.error||!r.data){say('Não foi possível acessar o cadastro da loja: '+(r.error?r.error.message:''),'bad');return}
+  snapshot=r.data;products=Array.isArray(snapshot.data.P)?snapshot.data.P:[];
+  say('Conectado ao CILDA PDV · '+products.length+' produtos no cadastro.','good');
+  if(done)done();
+ });
+}
+function identify(code){
+ code=clean(code);if(!validCode(code)){say('Código inválido. Digite um código EAN/UPC com 8 a 14 números.','bad');return}
+ currentCode=code;el('barcode').value=code;el('result').classList.remove('hidden');el('editor').classList.add('hidden');external=null;existing=findProduct(code);
+ if(existing){renderProduct(existing,'Encontrado no cadastro CILDA');say('Produto localizado no cadastro da loja.','good');return}
+ say('Consultando bases de produtos…');
+ fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json').then(function(r){if(!r.ok)throw new Error('Consulta externa indisponível');return r.json()}).then(function(j){
+  if(j&&j.status===1&&j.product){
+   var p=j.product;external={name:p.product_name_pt||p.product_name||p.abbreviated_product_name||'',brand:p.brands||'',category:(p.categories_tags&&p.categories_tags.length?p.categories_tags[p.categories_tags.length-1].replace(/^en:/,'').replace(/-/g,' '):''),image:p.image_front_url||p.image_url||'',quantity:p.quantity||''};
+   if(external.name){renderProduct(external,'Encontrado na base Open Food Facts');say('Produto identificado em base externa. Confira os dados antes de cadastrar.','good');return}
+  }
+  external={name:'',brand:'',category:'',image:''};renderProduct(external,'Código ainda não encontrado');say('Não encontramos esse código. Você pode preencher os dados e cadastrar.','bad');
+ }).catch(function(){external={name:'',brand:'',category:'',image:''};renderProduct(external,'Consulta externa indisponível');say('Não foi possível consultar a base externa. Você pode cadastrar manualmente.','bad')});
+}
+function renderProduct(p,label){
+ var html='<div class="product">'+(p.image?'<img src="'+esc(p.image)+'" alt="Foto do produto">':'')+'<div><strong>'+esc(p.n||p.name||'Produto sem identificação')+'</strong><p class="muted">'+esc(label)+'</p><p class="muted">Código: '+esc(currentCode)+'</p><p class="muted">'+esc(p.brand||'')+'</p>'+(p.p!=null?'<p><b>'+money(p.p)+'</b></p>':'')+'</div></div>';
+ el('productView').innerHTML=html;
+ el('saveBarcode').style.display=existing?'inline-block':'none';
+}
+function openEditor(isExisting){
+ el('editor').classList.remove('hidden');el('editorTitle').textContent=isExisting?'Vincular código ao produto':'Cadastrar produto no CILDA PDV';
+ el('name').value=isExisting?(existing.n||''):(external&&external.name||'');
+ el('brand').value=external&&external.brand||'';
+ el('category').value=external&&external.category||'';
+ el('price').value=isExisting?(existing.p||''):'';
+ el('sku').value=isExisting?(existing.sku||''):('EAN-'+currentCode);
+ el('barcodeEdit').value=currentCode;
+}
+function writeProduct(){
+ var name=clean(el('name').value),price=Number(String(el('price').value).replace(',','.')),cat=clean(el('category').value)||'Sem categoria',sku=clean(el('sku').value)||('EAN-'+currentCode);
+ if(!name){say('Informe o nome do produto.','bad');return}
+ if(!isFinite(price)||price<0){say('Informe um preço válido.','bad');return}
+ var next=JSON.parse(JSON.stringify(snapshot.data||{})),arr=Array.isArray(next.P)?next.P.slice():[],target=null,i,max=0;
+ for(i=0;i<arr.length;i++){if(Number(arr[i].id)>max)max=Number(arr[i].id)||0;if(existing&&String(arr[i].id)===String(existing.id))target=arr[i]}
+ if(target){target.barcode=currentCode;target.n=name;target.c=cat;target.p=price;target.sku=sku}
+ else{arr.push({id:max+1,sku:sku,n:name,c:cat,p:price,barcode:currentCode});}
+ next.P=arr;
+ say('Salvando no cadastro compartilhado…');
+ client.from('snapshots').update({data:next,rev:Number(snapshot.rev)+1}).eq('store_id',storeId).eq('rev',snapshot.rev).select('store_id,data,rev').single().then(function(r){
+  if(r.error){say('Não foi possível salvar: '+r.error.message+'. Atualize o cadastro e tente novamente.','bad');return}
+  snapshot=r.data;products=Array.isArray(snapshot.data.P)?snapshot.data.P:[];existing=findProduct(currentCode);external=null;
+  el('editor').classList.add('hidden');renderProduct(existing,'Salvo no cadastro compartilhado CILDA');say('Produto salvo e sincronizado com o CILDA PDV.','good');
+ });
+}
+function startCamera(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('Este navegador não oferece câmera compatível. Use o leitor USB/Bluetooth ou digite o código.','bad');return}
+ navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(function(s){
+  stream=s;var v=el('video');v.srcObject=s;v.style.display='block';v.play();
+  if('BarcodeDetector' in window){
+   var detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf']});
+   scanTimer=window.setInterval(function(){if(v.readyState>=2)detector.detect(v).then(function(a){if(a&&a.length)identify(a[0].rawValue)}).catch(function(){});},450);
+   say('Câmera ativa. Aponte para o código de barras.','good');
+  }else{
+   var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js';
+   s.onload=function(){try{reader=new ZXing.BrowserMultiFormatReader();reader.decodeFromVideoElement(v,function(result){if(result)identify(result.getText())});say('Câmera ativa. Aponte para o código de barras.','good')}catch(e){say('Leitura automática indisponível. Use leitor USB/Bluetooth.','bad')}};
+   s.onerror=function(){say('Não foi possível carregar o leitor de câmera.','bad')};document.head.appendChild(s);
+  }
+ }).catch(function(){say('Permita o acesso à câmera nas configurações do navegador.','bad')});
+}
+function stopCamera(){if(scanTimer){clearInterval(scanTimer);scanTimer=null}if(reader){try{reader.reset()}catch(e){}reader=null}if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}el('video').style.display='none'}
+el('search').onclick=function(){identify(el('barcode').value)};
+el('barcode').addEventListener('keydown',function(e){if(e.key==='Enter'||e.keyCode===13){e.preventDefault();identify(el('barcode').value)}});
+el('camera').onclick=startCamera;el('stop').onclick=stopCamera;
+el('saveBarcode').onclick=function(){if(existing)openEditor(true)};
+el('newProduct').onclick=function(){existing=null;openEditor(false)};
+el('save').onclick=writeProduct;el('cancel').onclick=function(){el('editor').classList.add('hidden')};
+window.addEventListener('beforeunload',stopCamera);
+init();
+})();
+</script>
+</body>
+</html>
