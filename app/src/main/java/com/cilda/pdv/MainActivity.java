@@ -175,6 +175,13 @@ public class MainActivity extends Activity {
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
+        Button identifyBtn = new Button(this);
+        identifyBtn.setText("IDENTIFICAR");
+        identifyBtn.setAlpha(0.9f);
+        identifyBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { webView.loadUrl(HOME_URL + "identifica.html"); }
+        });
+
         Button scanBtn = new Button(this);
         scanBtn.setText("LER CÓDIGO");
         scanBtn.setAlpha(0.9f);
@@ -203,6 +210,7 @@ public class MainActivity extends Activity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.addView(printBtn);
         bar.addView(scanBtn);
+        bar.addView(identifyBtn);
         root.addView(bar, blp);
         setContentView(root);
 
@@ -279,7 +287,7 @@ public class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 view.evaluateJavascript(TRACK_JS, null);
                 view.evaluateJavascript(PRINT_JS, null);
-                if (HOME_HOST.equals(Uri.parse(url).getHost())) {
+                if (HOME_HOST.equals(Uri.parse(url).getHost()) && !"/identifica.html".equals(Uri.parse(url).getPath())) {
                     view.evaluateJavascript(TABLET_MODE_JS, null);
                     view.evaluateJavascript(MOBILE_MODE_JS, null);
                 }
