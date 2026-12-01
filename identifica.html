@@ -112,10 +112,11 @@ function writeProduct(){
  var name=clean(el('name').value),price=Number(String(el('price').value).replace(',','.')),cat=clean(el('category').value)||'Sem categoria',sku=clean(el('sku').value)||('EAN-'+currentCode);
  if(!name){say('Informe o nome do produto.','bad');return}
  if(!isFinite(price)||price<0){say('Informe um preço válido.','bad');return}
- var next=JSON.parse(JSON.stringify(snapshot.data||{})),arr=Array.isArray(next.P)?next.P.slice():[],target=null,i,max=0;
- for(i=0;i<arr.length;i++){if(Number(arr[i].id)>max)max=Number(arr[i].id)||0;if(existing&&String(arr[i].id)===String(existing.id))target=arr[i]}
+ var next=JSON.parse(JSON.stringify(snapshot.data||{})),arr=Array.isArray(next.P)?next.P.slice():[],target=null,i,max=0,duplicate=null;
+ for(i=0;i<arr.length;i++){if(Number(arr[i].id)>max)max=Number(arr[i].id)||0;if(String(arr[i].barcode||arr[i].ean||arr[i].gtin||'')===currentCode)duplicate=arr[i];if(existing&&String(arr[i].id)===String(existing.id))target=arr[i]}
+ if(duplicate&&(!target||String(duplicate.id)!==String(target.id))){say('Este código de barras já está vinculado a outro produto ('+(duplicate.n||'sem nome')+').','bad');return}
  if(target){target.barcode=currentCode;target.n=name;target.c=cat;target.p=price;target.sku=sku}
- else{arr.push({id:max+1,sku:sku,n:name,c:cat,p:price,barcode:currentCode});}
+ else{arr.push({id:max+1,sku:sku,n:name,c:cat,p:price,v:{},barcode:currentCode});}
  next.P=arr;
  say('Salvando no cadastro compartilhado…');
  client.from('snapshots').update({data:next,rev:Number(snapshot.rev)+1}).eq('store_id',storeId).eq('rev',snapshot.rev).select('store_id,data,rev').single().then(function(r){
