@@ -10,8 +10,8 @@ android {
         applicationId 'com.cilda.pdv'
         minSdk 19
         targetSdk 28
-        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
-        versionName "1.0." + (System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+        versionCode project.providers.environmentVariable('GITHUB_RUN_NUMBER').getOrElse('1').toInteger()
+        versionName '1.0.' + project.providers.environmentVariable('GITHUB_RUN_NUMBER').getOrElse('1')
     }
 
     signingConfigs {
