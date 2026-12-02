@@ -27,6 +27,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
+
 import org.json.JSONObject;
 
 import java.io.File;
@@ -43,6 +46,7 @@ public class MainActivity extends Activity {
     private static final String HOME_HOST = "cildabijueacessorios.netlify.app";
     private static final int REQ_FILE = 1001;
     private static final int REQ_SCAN = 1002;
+    private static final int REQ_CAMERA_SCAN = 1003;
 
     // Injetado em toda página: guarda o último campo focado, define __fillBarcode
     // e captura leitura de leitor físico (USB/Bluetooth) quando nenhum campo está focado.
@@ -175,6 +179,26 @@ public class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        Button cameraScanBtn = new Button(this);
+        cameraScanBtn.setText("CÂMERA");
+        cameraScanBtn.setAlpha(0.9f);
+        cameraScanBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    IntentIntegrator integrator = new IntentIntegrator(MainActivity.this);
+                    integrator.setDesiredBarcodeFormats(IntentIntegrator.ONE_D_CODE_TYPES);
+                    integrator.setPrompt("Aponte a câmera para o código de barras");
+                    integrator.setCameraId(0);
+                    integrator.setBeepEnabled(false);
+                    integrator.setBarcodeImageEnabled(false);
+                    integrator.setOrientationLocked(false);
+                    integrator.initiateScan();
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Não foi possível abrir o leitor da câmera.", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
 
         Button identifyBtn = new Button(this);
         identifyBtn.setText("IDENTIFICAR");
@@ -382,7 +406,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == REQ_SCAN) {
+        if (requestCode == REQ_CAMERA_SCAN) {\n            IntentResult scanResult = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);\n            if (scanResult != null && scanResult.getContents() != null) {\n                String code = scanResult.getContents();\n                Toast.makeText(this, "Código: " + code, Toast.LENGTH_SHORT).show();\n                fillBarcode(code);\n            }\n            return;\n        }\n        if (requestCode == REQ_SCAN) {
             if (resultCode == RESULT_OK && data != null) {
                 String code = data.getStringExtra(ScannerActivity.EXTRA_CODE);
                 if (code != null && code.length() > 0) {
