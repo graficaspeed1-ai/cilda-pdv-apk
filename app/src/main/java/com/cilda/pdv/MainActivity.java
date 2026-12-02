@@ -46,7 +46,6 @@ public class MainActivity extends Activity {
     private static final String HOME_HOST = "cildabijueacessorios.netlify.app";
     private static final int REQ_FILE = 1001;
     private static final int REQ_SCAN = 1002;
-    private static final int REQ_CAMERA_SCAN = 1003;
 
     // Injetado em toda página: guarda o último campo focado, define __fillBarcode
     // e captura leitura de leitor físico (USB/Bluetooth) quando nenhum campo está focado.
@@ -406,7 +405,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == REQ_CAMERA_SCAN) {\n            IntentResult scanResult = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);\n            if (scanResult != null && scanResult.getContents() != null) {\n                String code = scanResult.getContents();\n                Toast.makeText(this, "Código: " + code, Toast.LENGTH_SHORT).show();\n                fillBarcode(code);\n            }\n            return;\n        }\n        if (requestCode == REQ_SCAN) {
+        if (requestCode == IntentIntegrator.REQUEST_CODE) {\n            IntentResult scanResult = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);\n            if (scanResult != null && scanResult.getContents() != null) {\n                String code = scanResult.getContents();\n                Toast.makeText(this, "Código: " + code, Toast.LENGTH_SHORT).show();\n                fillBarcode(code);\n            }\n            return;\n        }\n        if (requestCode == REQ_SCAN) {
             if (resultCode == RESULT_OK && data != null) {
                 String code = data.getStringExtra(ScannerActivity.EXTRA_CODE);
                 if (code != null && code.length() > 0) {
