@@ -415,7 +415,8 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_CAMERA_PERMISSION) {
             boolean granted = grantResults.length > 0
                     && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            if (pendingWebCameraRequest != null) {
+            boolean webRequest = pendingWebCameraRequest != null;
+            if (webRequest) {
                 PermissionRequest request = pendingWebCameraRequest;
                 pendingWebCameraRequest = null;
                 if (granted && Build.VERSION.SDK_INT >= 21) {
@@ -423,8 +424,7 @@ public class MainActivity extends Activity {
                 } else {
                     request.deny();
                 }
-            }
-            if (granted) {
+            } else if (granted) {
                 startCameraScanner();
             } else {
                 Toast.makeText(this, "Permita o acesso à câmera para ler códigos de barras.", Toast.LENGTH_LONG).show();
