@@ -47,6 +47,12 @@ jobs:
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/cilda-release.jks"
 
+      - name: Identify signing key alias safely
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' }}
+        run: |
+          set -o pipefail
+          keytool -list -v -keystore "$RUNNER_TEMP/cilda-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" | sed -n 's/^[[:space:]]*Alias name: /Alias name: /p'
+
       - name: Build signed release APK (supports in-place updates)
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         env:
@@ -75,3 +81,5 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
 
 # Trigger signed APK build after correcting signing passwords.
+
+# Identify the private-key alias in Actions without exposing signing passwords.
