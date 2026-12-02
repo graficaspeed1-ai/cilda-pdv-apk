@@ -74,4 +74,4 @@ jobs:
           name: CILDA-PDV-APK-DEBUG
           path: app/build/outputs/apk/debug/app-debug.apk
 
-# Trigger signed APK build after repository signing secrets setup.
+# Trigger signed APK build after correcting signing passwords.
