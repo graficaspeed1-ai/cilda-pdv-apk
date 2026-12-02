@@ -20,6 +20,7 @@ import android.webkit.CookieSyncManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.PermissionRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -121,6 +122,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri> uploadMsg;
     private ValueCallback<Uri[]> uploadMsgArray;
     private Uri cameraUri;
+    private PermissionRequest pendingWebCameraRequest;
 
     // Serve a KitKat-compatible copy of the web scripts without changing the live PDV site.
     private WebResourceResponse getBundledResource(String requestUrl) {
@@ -250,6 +252,45 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
 
         webView.setWebChromeClient(new WebChromeClient() {
+            // Autoriza a câmera solicitada pela página HTTPS dentro do WebView.
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                if (Build.VERSION.SDK_INT < 21) {
+                    request.deny();
+                    return;
+                }
+                Uri origin = Uri.parse(request.getOrigin().toString());
+                if (!HOME_HOST.equals(origin.getHost())) {
+                    request.deny();
+                    return;
+                }
+                boolean videoRequested = false;
+                for (String resource : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                        videoRequested = true;
+                    } else {
+                        request.deny();
+                        return;
+                    }
+                }
+                if (!videoRequested) {
+                    request.deny();
+                    return;
+                }
+                if (Build.VERSION.SDK_INT >= 23
+                        && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    pendingWebCameraRequest = request;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_PERMISSION);
+                } else {
+                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                }
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingWebCameraRequest == request) pendingWebCameraRequest = null;
+            }
+
             // Android 4.4 e anteriores (métodos ocultos chamados pelo WebView)
             public void openFileChooser(ValueCallback<Uri> callback) {
                 openFileChooser(callback, "", null);
@@ -372,7 +413,18 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_CAMERA_PERMISSION) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (pendingWebCameraRequest != null) {
+                PermissionRequest request = pendingWebCameraRequest;
+                pendingWebCameraRequest = null;
+                if (granted && Build.VERSION.SDK_INT >= 21) {
+                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                } else {
+                    request.deny();
+                }
+            }
+            if (granted) {
                 startCameraScanner();
             } else {
                 Toast.makeText(this, "Permita o acesso à câmera para ler códigos de barras.", Toast.LENGTH_LONG).show();
