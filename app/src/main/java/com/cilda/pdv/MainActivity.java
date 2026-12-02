@@ -1,6 +1,8 @@
 package com.cilda.pdv;
 
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.net.Uri;
@@ -46,6 +48,7 @@ public class MainActivity extends Activity {
     private static final String HOME_HOST = "cildabijueacessorios.netlify.app";
     private static final int REQ_FILE = 1001;
     private static final int REQ_SCAN = 1002;
+    private static final int REQ_CAMERA_PERMISSION = 1003;
 
     // Injetado em toda página: guarda o último campo focado, define __fillBarcode
     // e captura leitura de leitor físico (USB/Bluetooth) quando nenhum campo está focado.
@@ -183,20 +186,7 @@ public class MainActivity extends Activity {
         cameraScanBtn.setText("CÂMERA");
         cameraScanBtn.setAlpha(0.9f);
         cameraScanBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                try {
-                    IntentIntegrator integrator = new IntentIntegrator(MainActivity.this);
-                    integrator.setDesiredBarcodeFormats(IntentIntegrator.ONE_D_CODE_TYPES);
-                    integrator.setPrompt("Aponte a câmera para o código de barras");
-                    integrator.setCameraId(0);
-                    integrator.setBeepEnabled(false);
-                    integrator.setBarcodeImageEnabled(false);
-                    integrator.setOrientationLocked(false);
-                    integrator.initiateScan();
-                } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "Não foi possível abrir o leitor da câmera.", Toast.LENGTH_LONG).show();
-                }
-            }
+            @Override public void onClick(View v) { startCameraScanner(); }
         });
 
         Button identifyBtn = new Button(this);
@@ -234,6 +224,7 @@ public class MainActivity extends Activity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.addView(printBtn);
         bar.addView(scanBtn);
+        bar.addView(cameraScanBtn);
         bar.addView(identifyBtn);
         root.addView(bar, blp);
         setContentView(root);
@@ -355,6 +346,38 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) webView.restoreState(savedInstanceState);
         else webView.loadUrl(HOME_URL);
+    }
+
+    private void startCameraScanner() {
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_PERMISSION);
+            return;
+        }
+        try {
+            IntentIntegrator integrator = new IntentIntegrator(MainActivity.this);
+            integrator.setDesiredBarcodeFormats(IntentIntegrator.ONE_D_CODE_TYPES);
+            integrator.setPrompt("Aponte a câmera para o código de barras");
+            integrator.setCameraId(0);
+            integrator.setBeepEnabled(false);
+            integrator.setBarcodeImageEnabled(false);
+            integrator.setOrientationLocked(false);
+            integrator.initiateScan();
+        } catch (Exception e) {
+            Toast.makeText(MainActivity.this, "Não foi possível abrir o leitor da câmera: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_CAMERA_PERMISSION) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startCameraScanner();
+            } else {
+                Toast.makeText(this, "Permita o acesso à câmera para ler códigos de barras.", Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void cancelPending() {
