@@ -30,6 +30,11 @@ android {
         }
     }
 
+    // Keep targetSdk 28 for Android 4.4 compatibility; suppress the Play Store-only expiry lint.
+    lint {
+        disable += 'ExpiredTargetSdkVersion'
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
