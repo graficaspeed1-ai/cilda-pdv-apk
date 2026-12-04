@@ -2,12 +2,17 @@ name: Build CILDA PDV APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, feature/cilda-identifica-produtos ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: cilda-release
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,16 +34,54 @@ jobs:
       - name: Fetch and transpile PDV scripts for Android 4.4.4
         run: TSC_BIN="$(command -v tsc)" bash tools/prepare-android44-assets.sh
 
+      - name: Check Android 4.4 identification page
+        run: node tools/identifica-android44-check.js
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.2'
 
-      - name: Build debug APK
+      - name: Decode stable Android signing key
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/cilda-release.jks"
+
+      - name: Identify signing key alias safely
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' }}
+        run: |
+          set -o pipefail
+          keytool -list -v -keystore "$RUNNER_TEMP/cilda-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" | sed -n 's/^[[:space:]]*Alias name: /Alias name: /p'
+
+      - name: Build signed release APK (supports in-place updates)
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/cilda-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ env.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: cilda-release
+          ANDROID_KEY_PASSWORD: ${{ env.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease --stacktrace
+
+      - name: Build debug APK (fallback until signing secrets are configured)
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEYSTORE_PASSWORD == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == '' }}
         run: gradle assembleDebug --stacktrace
 
-      - name: Upload APK
+      - name: Upload signed release APK
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: CILDA-PDV-APK
+          name: CILDA-PDV-APK-UPDATE
+          path: app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload debug APK
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEYSTORE_PASSWORD == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: CILDA-PDV-APK-DEBUG
           path: app/build/outputs/apk/debug/app-debug.apk
+
+# Trigger signed APK build after correcting signing passwords.
+
+# Identify the private-key alias in Actions without exposing signing passwords.
+
+# Use the verified private-key alias reported by keytool: cilda-release.

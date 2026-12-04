@@ -1,6 +1,8 @@
 package com.cilda.pdv;
 
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.net.Uri;
@@ -18,6 +20,7 @@ import android.webkit.CookieSyncManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.PermissionRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -26,6 +29,9 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
+
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
 
 import org.json.JSONObject;
 
@@ -43,6 +49,7 @@ public class MainActivity extends Activity {
     private static final String HOME_HOST = "cildabijueacessorios.netlify.app";
     private static final int REQ_FILE = 1001;
     private static final int REQ_SCAN = 1002;
+    private static final int REQ_CAMERA_PERMISSION = 1003;
 
     // Injetado em toda página: guarda o último campo focado, define __fillBarcode
     // e captura leitura de leitor físico (USB/Bluetooth) quando nenhum campo está focado.
@@ -115,6 +122,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri> uploadMsg;
     private ValueCallback<Uri[]> uploadMsgArray;
     private Uri cameraUri;
+    private PermissionRequest pendingWebCameraRequest;
 
     // Serve a KitKat-compatible copy of the web scripts without changing the live PDV site.
     private WebResourceResponse getBundledResource(String requestUrl) {
@@ -131,6 +139,7 @@ public class MainActivity extends Activity {
             else if ("/sync.js".equals(path)) asset = "cilda/sync.js";
             else if ("/config.js".equals(path)) asset = "cilda/config.js";
             else if ("/boot.js".equals(path)) asset = "cilda/boot.js";
+            else if ("/identifica.html".equals(path)) { asset = "cilda/identifica.html"; mime = "text/html"; }
             else if ("/compat.js".equals(path)) asset = "cilda/compat.js";
             if (asset == null) return null;
             return new WebResourceResponse(mime, "UTF-8", getAssets().open(asset));
@@ -175,6 +184,20 @@ public class MainActivity extends Activity {
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
+        Button cameraScanBtn = new Button(this);
+        cameraScanBtn.setText("CÂMERA");
+        cameraScanBtn.setAlpha(0.9f);
+        cameraScanBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { startCameraScanner(); }
+        });
+
+        Button identifyBtn = new Button(this);
+        identifyBtn.setText("IDENTIFICAR");
+        identifyBtn.setAlpha(0.9f);
+        identifyBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { webView.loadUrl(HOME_URL + "identifica.html"); }
+        });
+
         Button scanBtn = new Button(this);
         scanBtn.setText("LER CÓDIGO");
         scanBtn.setAlpha(0.9f);
@@ -203,6 +226,8 @@ public class MainActivity extends Activity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.addView(printBtn);
         bar.addView(scanBtn);
+        bar.addView(cameraScanBtn);
+        bar.addView(identifyBtn);
         root.addView(bar, blp);
         setContentView(root);
 
@@ -227,6 +252,45 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
 
         webView.setWebChromeClient(new WebChromeClient() {
+            // Autoriza a câmera solicitada pela página HTTPS dentro do WebView.
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                if (Build.VERSION.SDK_INT < 21) {
+                    request.deny();
+                    return;
+                }
+                Uri origin = Uri.parse(request.getOrigin().toString());
+                if (!HOME_HOST.equals(origin.getHost())) {
+                    request.deny();
+                    return;
+                }
+                boolean videoRequested = false;
+                for (String resource : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                        videoRequested = true;
+                    } else {
+                        request.deny();
+                        return;
+                    }
+                }
+                if (!videoRequested) {
+                    request.deny();
+                    return;
+                }
+                if (Build.VERSION.SDK_INT >= 23
+                        && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    pendingWebCameraRequest = request;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_PERMISSION);
+                } else {
+                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                }
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingWebCameraRequest == request) pendingWebCameraRequest = null;
+            }
+
             // Android 4.4 e anteriores (métodos ocultos chamados pelo WebView)
             public void openFileChooser(ValueCallback<Uri> callback) {
                 openFileChooser(callback, "", null);
@@ -279,7 +343,7 @@ public class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 view.evaluateJavascript(TRACK_JS, null);
                 view.evaluateJavascript(PRINT_JS, null);
-                if (HOME_HOST.equals(Uri.parse(url).getHost())) {
+                if (HOME_HOST.equals(Uri.parse(url).getHost()) && !"/identifica.html".equals(Uri.parse(url).getPath())) {
                     view.evaluateJavascript(TABLET_MODE_JS, null);
                     view.evaluateJavascript(MOBILE_MODE_JS, null);
                 }
@@ -323,6 +387,49 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) webView.restoreState(savedInstanceState);
         else webView.loadUrl(HOME_URL);
+    }
+
+    private void startCameraScanner() {
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_PERMISSION);
+            return;
+        }
+        try {
+            IntentIntegrator integrator = new IntentIntegrator(MainActivity.this);
+            integrator.setDesiredBarcodeFormats(IntentIntegrator.ONE_D_CODE_TYPES);
+            integrator.setPrompt("Aponte a câmera para o código de barras");
+            integrator.setCameraId(0);
+            integrator.setBeepEnabled(false);
+            integrator.setBarcodeImageEnabled(false);
+            integrator.setOrientationLocked(false);
+            integrator.initiateScan();
+        } catch (Exception e) {
+            Toast.makeText(MainActivity.this, "Não foi possível abrir o leitor da câmera: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_CAMERA_PERMISSION) {
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            boolean webRequest = pendingWebCameraRequest != null;
+            if (webRequest) {
+                PermissionRequest request = pendingWebCameraRequest;
+                pendingWebCameraRequest = null;
+                if (granted && Build.VERSION.SDK_INT >= 21) {
+                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                } else {
+                    request.deny();
+                }
+            } else if (granted) {
+                startCameraScanner();
+            } else {
+                Toast.makeText(this, "Permita o acesso à câmera para ler códigos de barras.", Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void cancelPending() {
@@ -373,6 +480,15 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == IntentIntegrator.REQUEST_CODE) {
+            IntentResult scanResult = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
+            if (scanResult != null && scanResult.getContents() != null) {
+                String code = scanResult.getContents();
+                Toast.makeText(this, "Código: " + code, Toast.LENGTH_SHORT).show();
+                fillBarcode(code);
+            }
+            return;
+        }
         if (requestCode == REQ_SCAN) {
             if (resultCode == RESULT_OK && data != null) {
                 String code = data.getStringExtra(ScannerActivity.EXTRA_CODE);
