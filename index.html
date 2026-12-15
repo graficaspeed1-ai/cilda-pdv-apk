@@ -158,8 +158,8 @@ es.onmessage=function(ev){try{var m=JSON.parse(ev.data);if(m.event=='message'&&m
 
 /* ---------- Sincronização segura com Neon ---------- */
 function authHeaders(){return session&&session.token?{'Authorization':'Bearer '+session.token}:{}}
-function localSnapshot(){return {p:P,s:S,c:C,h:H,cfg:{cols:cfg.cols,auto:cfg.auto,url:cfg.url}}}
-function saveLocalSnapshot(d){P=Array.isArray(d.p)?d.p:D.slice();S=Array.isArray(d.s)?d.s:[];C=d.c||null;H=Array.isArray(d.h)?d.h:[];cfg=Object.assign({cols:32,auto:false,url:'https://cildabijueacessorios.netlify.app/leitor.html'},d.cfg||{});try{localStorage.setItem('cb_p2',JSON.stringify(P));localStorage.setItem('cb_s',JSON.stringify(S));localStorage.setItem('cb_c',JSON.stringify(C));localStorage.setItem('cb_h',JSON.stringify(H));localStorage.setItem('cb_cfg',JSON.stringify(cfg))}catch(e){}}
+function localSnapshot(){return {p:P,s:S,c:C,h:H,cfg:{cols:cfg.cols,auto:cfg.auto,url:cfg.url,topic:cfg.topic}}}
+function saveLocalSnapshot(d){P=Array.isArray(d.p)?d.p:D.slice();S=Array.isArray(d.s)?d.s:[];C=d.c||null;H=Array.isArray(d.h)?d.h:[];cfg=Object.assign({cols:32,auto:false,url:'https://cildabijueacessorios.netlify.app/leitor.html',topic:cfg.topic||rnd()},d.cfg||{});try{localStorage.setItem('cb_p2',JSON.stringify(P));localStorage.setItem('cb_s',JSON.stringify(S));localStorage.setItem('cb_c',JSON.stringify(C));localStorage.setItem('cb_h',JSON.stringify(H));localStorage.setItem('cb_cfg',JSON.stringify(cfg))}catch(e){}}
 async function api(path,options){options=options||{};options.headers=Object.assign({'Content-Type':'application/json'},authHeaders(),options.headers||{});var res=await fetch(API+path,options),data={};try{data=await res.json()}catch(e){}if(!res.ok)throw new Error(data.error||('Erro HTTP '+res.status));return data}
 function setSyncText(t){syncStateText=t;if(view==='ac')rA()}
 function scheduleSync(){if(!session||!syncEnabled)return;clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncNow(false)},700)}
