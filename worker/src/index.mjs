@@ -105,6 +105,9 @@ export default {
         return json({ok:true,rev:rows[0].rev},200,corsHeaders);
       }
       return json({error:'Rota não encontrada.'},404,corsHeaders);
-    }catch(e){return json({error:'Falha ao processar a solicitação.'},500,corsHeaders)}
+    }catch(e){
+      console.error('CILDA API request failed', {path, method:req.method, errorName:e?.name || 'Error', errorCode:e?.code || null});
+      return json({error:'Falha ao processar a solicitação.'},500,corsHeaders);
+    }
   }
 };
