@@ -102,7 +102,8 @@ function sv(k,v){try{localStorage.setItem('cb_'+k,JSON.stringify(v))}catch(e){}i
 function fnd(a,f){for(var i=0;i<a.length;i++)if(f(a[i]))return a[i]}
 function up(el){while(el&&el.nodeType==1){if(el.getAttribute('data-a'))return el;el=el.parentNode}return null}
 function rnd(){var c='abcdefghijkmnpqrstuvwxyz23456789',o='cb';for(var i=0;i<18;i++)o+=c.charAt(Math.floor(Math.random()*c.length));return o}
-var P=ld('p2',D),S=ld('s',[]),C=ld('c',null),H=ld('h',[]),cfg=ld('cfg',{}),cart=[],cat='Todos',q='',pay='Pix',view='v',tm,lastScan='',conn='parado',es=null;\nvar API='https://cilda-biju-api.graficaspeed1.workers.dev',session=null,setupAvailable=null,syncEnabled=false,syncRev=1,syncTimer=null,syncBusy=false,syncStateText='Não conectado';\ntry{session=JSON.parse(localStorage.getItem('cb_session')||'null')}catch(e){session=null}
+var P=ld('p2',D),S=ld('s',[]),C=ld('c',null),H=ld('h',[]),cfg=ld('cfg',{}),cart=[],cat='Todos',q='',pay='Pix',view='v',tm,lastScan='',conn='parado',es=null
+;\nvar API='https://cilda-biju-api.graficaspeed1.workers.dev',session=null,setupAvailable=null,syncEnabled=false,syncRev=1,syncTimer=null,syncBusy=false,syncStateText='Não conectado';\ntry{session=JSON.parse(localStorage.getItem('cb_session')||'null')}catch(e){session=null}
 if(!cfg.topic)cfg.topic=rnd();if(!cfg.url)cfg.url='https://cildabijueacessorios.netlify.app/leitor.html';if(!cfg.cols)cfg.cols=32;if(cfg.auto===undefined)cfg.auto=false;sv('cfg',cfg);
 function pf(c){return fnd(P,function(p){return p.c==c})}
 function AT(){return $('#at').checked}
@@ -181,7 +182,12 @@ var t=$('#t_hid');t.addEventListener('keydown',function(e){if(e.keyCode==13){sho
 function rAll(){rH();rN();rK();rP();rG();rC();if(view=='cx')rX();if(view=='ac')rA()}
 function setView(v){view=v;$('#v').hidden=v!='v';$('#cx').hidden=v!='cx';$('#ac').hidden=v!='ac';rAll()}
 document.addEventListener('click',function(e){var b=up(e.target);if(!b)return;var a=b.getAttribute('data-a'),c=b.getAttribute('data-c'),v=b.getAttribute('data-v')||'';
-if(a=='x'){if(e.target==b)$('#m').innerHTML='';return}\nif(a=='login')doLogin();\nelse if(a=='register')doRegister();\nelse if(a=='logout')doLogout();\nelse if(a=='sync')syncNow(true);\nelse if(a=='tab')setView(c);
+if(a=='x'){if(e.target==b)$('#m').innerHTML='';return}
+if(a=='login')doLogin();
+else if(a=='register')doRegister();
+else if(a=='logout')doLogout();
+else if(a=='sync')syncNow(true);
+else if(a=='tab')setView(c);
 else if(a=='cat'){cat=c;rK();rG()}
 else if(a=='pick')pick(c);
 else if(a=='opt'){$('#m').innerHTML='';add(c,v)}
