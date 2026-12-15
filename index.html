@@ -103,7 +103,9 @@ function fnd(a,f){for(var i=0;i<a.length;i++)if(f(a[i]))return a[i]}
 function up(el){while(el&&el.nodeType==1){if(el.getAttribute('data-a'))return el;el=el.parentNode}return null}
 function rnd(){var c='abcdefghijkmnpqrstuvwxyz23456789',o='cb';for(var i=0;i<18;i++)o+=c.charAt(Math.floor(Math.random()*c.length));return o}
 var P=ld('p2',D),S=ld('s',[]),C=ld('c',null),H=ld('h',[]),cfg=ld('cfg',{}),cart=[],cat='Todos',q='',pay='Pix',view='v',tm,lastScan='',conn='parado',es=null
-;\nvar API='https://cilda-biju-api.graficaspeed1.workers.dev',session=null,setupAvailable=null,syncEnabled=false,syncRev=1,syncTimer=null,syncBusy=false,syncStateText='Não conectado';\ntry{session=JSON.parse(localStorage.getItem('cb_session')||'null')}catch(e){session=null}
+;
+var API='https://cilda-biju-api.graficaspeed1.workers.dev',session=null,setupAvailable=null,syncEnabled=false,syncRev=1,syncTimer=null,syncBusy=false,syncStateText='Não conectado';
+try{session=JSON.parse(localStorage.getItem('cb_session')||'null')}catch(e){session=null}
 if(!cfg.topic)cfg.topic=rnd();if(!cfg.url)cfg.url='https://cildabijueacessorios.netlify.app/leitor.html';if(!cfg.cols)cfg.cols=32;if(cfg.auto===undefined)cfg.auto=false;sv('cfg',cfg);
 function pf(c){return fnd(P,function(p){return p.c==c})}
 function AT(){return $('#at').checked}
