@@ -6,4 +6,11 @@ workers_dev = true
 [vars]
 ALLOWED_ORIGINS = "https://cildabijueacessorios.netlify.app"
 
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
 # Trigger Cloudflare Workers build from the connected Git repository.
