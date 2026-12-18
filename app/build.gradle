@@ -10,12 +10,37 @@ android {
         applicationId 'com.cilda.pdv'
         minSdk 19
         targetSdk 28
-        versionCode 1
-        versionName '1.0'
+        versionCode project.providers.environmentVariable('GITHUB_RUN_NUMBER').getOrElse('1').toInteger()
+        versionName '1.0.' + project.providers.environmentVariable('GITHUB_RUN_NUMBER').getOrElse('1')
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('ANDROID_KEYSTORE_PATH') ?: 'cilda-release.jks')
+            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD') ?: ''
+            keyAlias System.getenv('ANDROID_KEY_ALIAS') ?: 'cilda-release'
+            keyPassword System.getenv('ANDROID_KEY_PASSWORD') ?: ''
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+
+    // Keep targetSdk 28 for Android 4.4 compatibility; suppress the Play Store-only expiry lint.
+    lint {
+        disable += 'ExpiredTargetSdkVersion'
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+}
+
+dependencies {
+    implementation 'com.journeyapps:zxing-android-embedded:3.6.0'
 }
