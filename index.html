@@ -98,11 +98,14 @@ function $(s){return document.querySelector(s)}
 function R(n){var p=(Math.round(n*100)/100).toFixed(2).split('.');return 'R$ '+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+p[1]}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function ld(k,d){try{return JSON.parse(localStorage.getItem('cb_'+k))||d}catch(e){return d}}
-function sv(k,v){try{localStorage.setItem('cb_'+k,JSON.stringify(v))}catch(e){}}
+function sv(k,v){try{localStorage.setItem('cb_'+k,JSON.stringify(v))}catch(e){}if(syncEnabled)scheduleSync()}
 function fnd(a,f){for(var i=0;i<a.length;i++)if(f(a[i]))return a[i]}
 function up(el){while(el&&el.nodeType==1){if(el.getAttribute('data-a'))return el;el=el.parentNode}return null}
 function rnd(){var c='abcdefghijkmnpqrstuvwxyz23456789',o='cb';for(var i=0;i<18;i++)o+=c.charAt(Math.floor(Math.random()*c.length));return o}
-var P=ld('p2',D),S=ld('s',[]),C=ld('c',null),H=ld('h',[]),cfg=ld('cfg',{}),cart=[],cat='Todos',q='',pay='Pix',view='v',tm,lastScan='',conn='parado',es=null;
+var P=ld('p2',D),S=ld('s',[]),C=ld('c',null),H=ld('h',[]),cfg=ld('cfg',{}),cart=[],cat='Todos',q='',pay='Pix',view='v',tm,lastScan='',conn='parado',es=null
+;
+var API='https://cilda-biju-api.graficaspeed1.workers.dev',session=null,setupAvailable=null,syncEnabled=false,syncRev=1,syncTimer=null,syncBusy=false,syncPending=false,syncStateText='Não conectado';
+try{session=JSON.parse(localStorage.getItem('cb_session')||'null')}catch(e){session=null}
 if(!cfg.topic)cfg.topic=rnd();if(!cfg.url)cfg.url='https://cildabijueacessorios.netlify.app/leitor.html';if(!cfg.cols)cfg.cols=32;if(cfg.auto===undefined)cfg.auto=false;sv('cfg',cfg);
 function pf(c){return fnd(P,function(p){return p.c==c})}
 function AT(){return $('#at').checked}
@@ -155,9 +158,25 @@ function stopES(){if(es){try{es.close()}catch(e){}es=null}}
 function startES(){stopES();conn='conectando…';if(!window.EventSource){conn='indisponível neste tablet';return}
 try{es=new EventSource('https://ntfy.sh/'+cfg.topic+'/sse');es.onopen=function(){conn='conectado';updConn()};es.onerror=function(){conn='reconectando…';updConn()};
 es.onmessage=function(ev){try{var m=JSON.parse(ev.data);if(m.event=='message'&&m.message)onScan(String(m.message).replace(/^\s+|\s+$/g,''),'celular')}catch(e){}}}catch(e){conn='erro'}}
+
+/* ---------- Sincronização segura com Neon ---------- */
+function authHeaders(){return session&&session.token?{'Authorization':'Bearer '+session.token}:{}}
+function localSnapshot(){return {p:P,s:S,c:C,h:H,cfg:{cols:cfg.cols,auto:cfg.auto,url:cfg.url,topic:cfg.topic}}}
+function saveLocalSnapshot(d){P=Array.isArray(d.p)?d.p:D.slice();S=Array.isArray(d.s)?d.s:[];C=d.c||null;H=Array.isArray(d.h)?d.h:[];cfg=Object.assign({cols:32,auto:false,url:'https://cildabijueacessorios.netlify.app/leitor.html',topic:cfg.topic||rnd()},d.cfg||{});try{localStorage.setItem('cb_p2',JSON.stringify(P));localStorage.setItem('cb_s',JSON.stringify(S));localStorage.setItem('cb_c',JSON.stringify(C));localStorage.setItem('cb_h',JSON.stringify(H));localStorage.setItem('cb_cfg',JSON.stringify(cfg))}catch(e){}}
+async function api(path,options){options=options||{};options.headers=Object.assign({'Content-Type':'application/json'},authHeaders(),options.headers||{});var res=await fetch(API+path,options),data={};try{data=await res.json()}catch(e){}if(!res.ok)throw new Error(data.error||('Erro HTTP '+res.status));return data}
+function setSyncText(t){syncStateText=t;if(view==='ac')rA()}
+function scheduleSync(){if(!session||!syncEnabled)return;clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncNow(false)},700)}
+async function syncNow(showMessage){if(!session||!syncEnabled)return;if(syncBusy){syncPending=true;return}syncBusy=true;syncPending=false;syncStateText='Sincronizando…';if(view==='ac')rA();try{var snapshot=localSnapshot(),result=await api('/api/state',{method:'PUT',body:JSON.stringify({rev:syncRev,data:snapshot})});syncRev=result.rev;syncStateText='Sincronizado com o Neon';if(showMessage)toast('Dados sincronizados com sucesso')}catch(e){syncStateText=e.message.indexOf('alterados em outro acesso')>=0?'Conflito: atualize os dados antes de continuar':'Não foi possível sincronizar';if(showMessage)toast('Falha na sincronização: '+e.message)}finally{syncBusy=false;if(syncPending){syncPending=false;scheduleSync()}if(view==='ac')rA()}}
+async function loadRemoteState(){syncEnabled=false;setSyncText('Carregando dados…');try{var state=await api('/api/state',{method:'GET'});syncRev=Number(state.rev)||1;var d=state.data||{};if(!d||!Object.keys(d).length){saveLocalSnapshot({p:D,s:[],c:null,h:[],cfg:{cols:32,auto:false,url:cfg.url||'https://cildabijueacessorios.netlify.app/leitor.html'}});syncEnabled=true;await syncNow(false)}else{saveLocalSnapshot(d);syncEnabled=true}cart=[];rAll();setSyncText('Sincronizado com o Neon');toast('Acesso conectado. Dados carregados do banco.')}catch(e){syncEnabled=false;if(e.message.indexOf('Sessão inválida')>=0){session=null;localStorage.removeItem('cb_session')}setSyncText('Erro: '+e.message);rAll();toast('Não foi possível carregar os dados: '+e.message)}}
+async function checkSetup(){try{var d=await api('/api/setup/status',{method:'GET'});setupAvailable=!!d.available}catch(e){setupAvailable=false;syncStateText='API indisponível: '+e.message}if(view==='ac')rA()}
+async function doLogin(){var email=($('#auth_email')||{}).value||'',password=($('#auth_password')||{}).value||'';try{var d=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:email,password:password})});session=d.session;localStorage.setItem('cb_session',JSON.stringify(session));await loadRemoteState()}catch(e){toast(e.message)}}
+async function doRegister(){var email=($('#auth_email')||{}).value||'',password=($('#auth_password')||{}).value||'',displayName=($('#auth_name')||{}).value||'Administrador';try{var d=await api('/api/setup/register',{method:'POST',body:JSON.stringify({email:email,password:password,displayName:displayName})});session=d.session;localStorage.setItem('cb_session',JSON.stringify(session));await loadRemoteState()}catch(e){toast(e.message)}}
+async function doLogout(){try{await api('/api/auth/logout',{method:'POST'})}catch(e){}session=null;syncEnabled=false;localStorage.removeItem('cb_session');syncStateText='Desconectado';await checkSetup();rAll();toast('Sessão encerrada')}
+function accountCard(){if(session)return '<section class="card"><h2>Conta e sincronização</h2><p class="mut">Conectado como <b>'+esc(session.user&&session.user.email||'administrador')+'</b>.</p><p class="ok">'+esc(syncStateText)+'</p><div class="r"><button data-a="sync">Sincronizar agora</button><button data-a="logout">Sair da conta</button></div></section>';if(setupAvailable===null)return '<section class="card"><h2>Conta do CILDA Biju</h2><p class="mut">Verificando configuração do banco de dados…</p></section>';return '<section class="card"><h2>'+(setupAvailable?'Criar conta administradora':'Entrar no CILDA Biju')+'</h2><p class="mut">'+(setupAvailable?'Cadastre a primeira conta. Use uma senha forte com pelo menos 10 caracteres.':'Entre com o e-mail e a senha da conta administradora para carregar os dados sincronizados.')+'</p>'+(setupAvailable?'<input id="auth_name" placeholder="Nome do administrador" autocomplete="name">':'')+'<input id="auth_email" type="email" placeholder="E-mail" autocomplete="username"><input id="auth_password" type="password" placeholder="Senha (mínimo 10 caracteres)" autocomplete="'+(setupAvailable?'new-password':'current-password')+'"><button class="on" data-a="'+(setupAvailable?'register':'login')+'">'+(setupAvailable?'Criar conta e conectar':'Entrar e sincronizar')+'</button><p class="mut">'+esc(syncStateText)+'</p></section>'}
+
 /* ---------- Conta ---------- */
-function rA(){var link=cfg.url+'#'+cfg.topic;
-$('#ac').innerHTML='<section class="card"><h2>Leitor de código de barras</h2><p class="mut">Leitores USB (com adaptador OTG) ou Bluetooth em modo teclado funcionam sem instalar nada. Para o Bluetooth, pareie em Configurações &gt; Bluetooth. Na aba Vender, leia o código com a busca selecionada: o produto entra na venda.</p><input id="t_hid" placeholder="Toque aqui e leia um código para testar"><div class="r"><span class="mut">Última leitura</span><b id="ls">'+esc(lastScan||'-')+'</b></div></section>'+
+function rA(){var link=cfg.url+'#'+cfg.topic,account=accountCard();
+$('#ac').innerHTML=account+'<section class="card"><h2>Leitor de código de barras</h2><p class="mut">Leitores USB (com adaptador OTG) ou Bluetooth em modo teclado funcionam sem instalar nada. Para o Bluetooth, pareie em Configurações &gt; Bluetooth. Na aba Vender, leia o código com a busca selecionada: o produto entra na venda.</p><input id="t_hid" placeholder="Toque aqui e leia um código para testar"><div class="r"><span class="mut">Última leitura</span><b id="ls">'+esc(lastScan||'-')+'</b></div></section>'+
 '<section class="card"><h2>Smartphone como leitor</h2><div class="r"><span class="mut">Conexão com o celular</span><b id="cn">'+conn+'</b></div><p class="mut">1. Coloque o arquivo <b>leitor.html</b> em um site com https (por exemplo, no seu site do Netlify) e confirme o endereço abaixo.<br>2. No celular, abra o link de baixo e permita a câmera.<br>3. Aponte para o código: ele entra na venda do tablet. O tablet precisa de internet.</p><input id="c_url" value="'+esc(cfg.url)+'" aria-label="Endereço da página do leitor"><div class="r"><button data-a="saveurl">Salvar endereço</button><button data-a="newtopic">Gerar novo código</button></div><div class="mut">Link para abrir no celular</div><input readonly value="'+esc(link)+'"></section>'+
 '<section class="card"><h2>Impressora</h2><p class="mut">1. Instale o app <b>RawBT</b> na Play Store.<br>2. No RawBT, escolha e pareie a impressora (Bluetooth, USB ou rede).<br>3. Volte aqui, escolha a largura do papel e toque em Imprimir teste.</p><div class="r"><button data-a="cols" data-c="32" class="'+(cfg.cols==32?'on':'')+'">Papel 58 mm</button><button data-a="cols" data-c="48" class="'+(cfg.cols==48?'on':'')+'">Papel 80 mm</button></div><label class="r" style="justify-content:flex-start"><input type="checkbox" data-a="auto" style="width:22px;height:22px;margin:0 10px 0 0"'+(cfg.auto?' checked':'')+'>Imprimir o recibo ao finalizar a venda</label><div class="r"><button data-a="ptest">Imprimir teste</button><button data-a="plast">Imprimir última venda</button></div></section>'+
 '<section class="card"><h2>Sincronizar e backup</h2><p class="mut">Toque em Gerar backup, selecione o texto e copie. Para levar os dados a outro tablet, cole o texto lá e toque em Restaurar.</p><textarea id="bk" aria-label="Texto do backup"></textarea><div class="r"><button data-a="bkgen">Gerar backup</button><button data-a="bksel">Selecionar tudo</button><button data-a="bkrest">Restaurar</button></div></section>';
@@ -166,7 +185,11 @@ function rAll(){rH();rN();rK();rP();rG();rC();if(view=='cx')rX();if(view=='ac')r
 function setView(v){view=v;$('#v').hidden=v!='v';$('#cx').hidden=v!='cx';$('#ac').hidden=v!='ac';rAll()}
 document.addEventListener('click',function(e){var b=up(e.target);if(!b)return;var a=b.getAttribute('data-a'),c=b.getAttribute('data-c'),v=b.getAttribute('data-v')||'';
 if(a=='x'){if(e.target==b)$('#m').innerHTML='';return}
-if(a=='tab')setView(c);
+if(a=='login')doLogin();
+else if(a=='register')doRegister();
+else if(a=='logout')doLogout();
+else if(a=='sync')syncNow(true);
+else if(a=='tab')setView(c);
 else if(a=='cat'){cat=c;rK();rG()}
 else if(a=='pick')pick(c);
 else if(a=='opt'){$('#m').innerHTML='';add(c,v)}
@@ -191,7 +214,7 @@ else if(a=='bkrest'){try{var o=JSON.parse($('#bk').value);if(!o||o.v!==1)throw 0
 $('#q').addEventListener('input',function(e){q=e.target.value.toLowerCase().replace(/^\s+|\s+$/g,'');rG()});
 $('#q').addEventListener('keydown',function(e){if(e.keyCode!=13)return;var l=flt(),x=fnd(P,function(p){return p.c.toLowerCase()==q})||(l.length==1?l[0]:null);if(x){pick(x.c);e.target.value='';q='';rG()}else toast('Produto não encontrado')});
 $('#at').addEventListener('change',rC);$('#dc').addEventListener('input',rC);
-rAll();startES();
+rAll();startES();if(session&&session.token){loadRemoteState()}else{checkSetup()}
 </script>
 </body>
 </html>
