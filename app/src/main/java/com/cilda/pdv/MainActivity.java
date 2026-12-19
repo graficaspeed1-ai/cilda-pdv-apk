@@ -33,6 +33,7 @@ import android.widget.Toast;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
+import org.conscrypt.Conscrypt;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -47,6 +48,7 @@ import java.net.URL;
 import java.security.KeyManagementException;
 import java.security.KeyStore;
 import java.security.NoSuchAlgorithmException;
+import java.security.Provider;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
@@ -682,7 +684,23 @@ public class MainActivity extends Activity {
     private synchronized SSLSocketFactory tls12Factory()
             throws NoSuchAlgorithmException, KeyManagementException {
         if (tls12FactoryCache == null) {
-            SSLContext ctx = SSLContext.getInstance("TLSv1.2");
+            // Conscrypt embutido (BoringSSL moderno): o provider TLS do Android
+            // 4.4 é recusado pelo Supabase mesmo forçando TLS 1.2
+            // ("SSL23_GET_SERVER_HELLO:unsupported protocol" no tablet).
+            // Só este SSLContext usa o Conscrypt; o resto do app não muda.
+            // Se a biblioteca nativa não carregar, cai para o provider do sistema.
+            SSLContext ctx = null;
+            try {
+                if (Conscrypt.isAvailable()) {
+                    Provider provider = Conscrypt.newProvider();
+                    ctx = SSLContext.getInstance("TLS", provider);
+                }
+            } catch (Throwable ignored) {
+                ctx = null;
+            }
+            if (ctx == null) {
+                ctx = SSLContext.getInstance("TLSv1.2");
+            }
             ctx.init(null, new TrustManager[]{combinedTrustManager()}, null);
             tls12FactoryCache = new Tls12SocketFactory(ctx.getSocketFactory());
         }
@@ -808,7 +826,9 @@ public class MainActivity extends Activity {
                 }
                 List<String> wanted = new ArrayList<String>();
                 for (String p : ssl.getSupportedProtocols()) {
-                    if ("TLSv1.2".equals(p) || "TLSv1.1".equals(p)) wanted.add(p);
+                    // Conscrypt oferece TLS 1.3; provider antigo, só até 1.2.
+                    if ("TLSv1.3".equals(p) || "TLSv1.2".equals(p)
+                            || "TLSv1.1".equals(p)) wanted.add(p);
                 }
                 if (!wanted.isEmpty()) {
                     ssl.setEnabledProtocols(wanted.toArray(new String[wanted.size()]));
