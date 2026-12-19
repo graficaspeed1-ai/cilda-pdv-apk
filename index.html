@@ -130,7 +130,7 @@ function sv(k,v){try{localStorage.setItem('cb_'+k,JSON.stringify(v));return true
 function fnd(a,f){for(var i=0;i<a.length;i++)if(f(a[i]))return a[i]}
 function up(el){while(el&&el.nodeType==1){if(el.getAttribute('data-a'))return el;el=el.parentNode}return null}
 function rnd(){var c='abcdefghijkmnpqrstuvwxyz23456789',o='cb';for(var i=0;i<18;i++)o+=c.charAt(Math.floor(Math.random()*c.length));return o}
-var P=ld('p2',D),S=ld('s',[]),C=ld('c',null),H=ld('h',[]),cfg=ld('cfg',{}),cart=[],cat='Todos',q='',pay='Pix',view='v',tm,lastScan='',conn='parado',es=null;
+var P=ld('p2',D),S=ld('s',[]),C=ld('c',null),H=ld('h',[]),cfg=ld('cfg',{}),cart=[],cat='Todos',q='',pay='Pix',view='v',tm,lastScan='',conn='parado';
 if(!cfg.topic)cfg.topic=rnd();if(!cfg.url)cfg.url='https://cildabijueacessorios.netlify.app/leitor.html';if(!cfg.cols)cfg.cols=32;if(cfg.auto===undefined)cfg.auto=false;sv('cfg',cfg);
 function pf(c){return fnd(P,function(p){return p.c==c})}
 function pcode(p){return [p.c,p.barcode,p.ean,p.gtin,p.sku]}
@@ -181,10 +181,35 @@ function showScan(c){lastScan=c;var e=$('#ls');if(e)e.textContent=c}
 function onScan(code,src){if(!$('#gate').hidden)return;showScan(code+' ('+src+')');if(view=='ac')return;if(view!='v')return toast('Volte à aba Vender para ler códigos');
 var x=pfCode(code);if(!x)return toast('Código não encontrado: '+code+' — cadastre/vincule no Identifica Produtos');pick(x.c)}
 function updConn(){var e=$('#cn');if(e){e.textContent=conn;e.className=conn=='conectado'?'ok':''}}
-function stopES(){if(es){try{es.close()}catch(e){}es=null}}
-function startES(){stopES();conn='conectando…';if(!window.EventSource){conn='indisponível neste tablet';return}
-try{es=new EventSource('https://ntfy.sh/'+cfg.topic+'/sse');es.onopen=function(){conn='conectado';updConn()};es.onerror=function(){conn='reconectando…';updConn()};
-es.onmessage=function(ev){try{var m=JSON.parse(ev.data);if(m.event=='message'&&m.message)onScan(String(m.message).replace(/^\s+|\s+$/g,''),'celular')}catch(e){}}}catch(e){conn='erro'}}
+/* Celular como leitor via Supabase (antes ntfy.sh/EventSource, que falhou):
+   o leitor.html insere em public.leituras; aqui, logado, consultamos a cada
+   ~2s pelo xhrT (ponte nativa no APK), processamos e apagamos as leituras. */
+var scanTimer=null,scanBusy=false,lastReadId=0;
+function stopScanPoll(){if(scanTimer){clearInterval(scanTimer);scanTimer=null}scanBusy=false;conn='parado';updConn()}
+function pollLeituras(){
+ if(scanBusy||!sb.token)return;scanBusy=true;
+ xhr('GET','/rest/v1/leituras?topic=eq.'+encodeURIComponent(cfg.topic)+'&id=gt.'+lastReadId+'&order=id.asc&select=id,code',null,function(err,rows){
+  scanBusy=false;
+  if(err){conn='reconectando…';updConn();return}
+  conn='conectado';updConn();
+  if(!rows||!rows.length)return;
+  var ids=[];
+  for(var i=0;i<rows.length;i++){
+   var r=rows[i];if(!r||!(r.id>lastReadId))continue;
+   lastReadId=r.id;ids.push(r.id);
+   var code=String(r.code||'').replace(/^\s+|\s+$/g,'');
+   if(code)onScan(code,'celular');
+  }
+  if(ids.length)xhr('DELETE','/rest/v1/leituras?id=in.('+ids.join(',')+')',null,function(){});
+ });
+}
+function startScanPoll(){
+ stopScanPoll();
+ if(!sb.token){conn='parado';updConn();return}
+ conn='conectando…';updConn();
+ pollLeituras();
+ scanTimer=setInterval(pollLeituras,2000);
+}
 /* ---------- Conta ---------- */
 
 function syncCard(){
@@ -293,7 +318,7 @@ function scheduleRefresh(){
 }
 function gErr(t){var e=$('#g_err');if(e)e.textContent=t||''}
 function lock(msg){
- stopES();sb.token=null;sb.store=null;
+ stopScanPoll();sb.token=null;sb.store=null;
  $('#gate').hidden=false;$('#hd').hidden=true;
  $('#v').hidden=true;$('#cx').hidden=true;$('#ft').hidden=true;$('#ac').hidden=true;
  var em=$('#g_email');if(em&&sess&&sess.email)em.value=sess.email;
@@ -303,7 +328,7 @@ function lock(msg){
 function unlock(){
  sb.token=sess.access_token;sb.store=sess.store_id;sb.email=sess.email;
  $('#gate').hidden=true;$('#hd').hidden=false;
- gErr('');setView(view);startES();scheduleRefresh();
+ gErr('');setView(view);startScanPoll();scheduleRefresh();
 }
 function checkProfile(token,userId,cb){
  xhrT('GET','/rest/v1/profiles?select=store_id,role&user_id=eq.'+userId,null,token,function(err,rows){
@@ -456,7 +481,7 @@ else if(a=='abrir'){C={id:Date.now(),t:Date.now(),fundo:pm($('#c_f').value),op:[
 else if(a=='sup'||a=='san'){var x=pm($('#c_v').value);if(!(x>0))return toast('Informe o valor');C.op.push({k:a=='sup'?'s':'r',v:x,t:Date.now()});sv('c',C);rAll();toast(a=='sup'?'Suprimento registrado':'Sangria registrada')}
 else if(a=='fechar'){if(cart.length)return toast('Finalize ou limpe a venda atual');var f=$('#c_c').value;if(!f.replace(/\s/g,''))return toast('Informe o dinheiro contado');var m=sum(C),ct=pm(f),df=Math.round((ct-m.esp)*100)/100;H.push({a:C.t,f:Date.now(),fundo:C.fundo,n:m.n,total:m.total,pays:m.pays,sup:m.sup,san:m.san,esp:m.esp,cont:ct,dif:df});sv('h',H);C=null;sv('c',null);rAll();toast(df==0?'Caixa fechado sem diferença':'Caixa fechado · '+(df>0?'sobra ':'falta ')+R(Math.abs(df)))}
 else if(a=='saveurl'){var u=$('#c_url').value.replace(/\s/g,'').replace(/#.*$/,'');if(!/^https:\/\//.test(u))return toast('O endereço precisa começar com https://');cfg.url=u;sv('cfg',cfg);rA();toast('Endereço salvo')}
-else if(a=='newtopic'){cfg.topic=rnd();sv('cfg',cfg);startES();rA();toast('Novo código gerado: reabra o link no celular')}
+else if(a=='newtopic'){cfg.topic=rnd();sv('cfg',cfg);lastReadId=0;startScanPoll();rA();toast('Novo código gerado: reabra o link no celular')}
 else if(a=='cols'){cfg.cols=+c;sv('cfg',cfg);rA()}
 else if(a=='auto'){cfg.auto=b.checked;sv('cfg',cfg)}
 else if(a=='ptest'){printTxt(rcpt({n:0,t:Date.now(),pay:'Teste',d:0,sb:12.9,tt:12.9,it:[{q:1,n:'Produto de teste',v:'',tot:12.9}]}));toast('Enviado ao RawBT')}

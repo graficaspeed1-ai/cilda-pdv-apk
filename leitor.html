@@ -34,13 +34,29 @@ var est=document.getElementById('est'),ult=document.getElementById('ult'),vid=do
 var lastCode='',lastTime=0;
 function msg(t,c){est.textContent=t;est.className='mut '+(c||'')}
 if(!topic){msg('Link incompleto: abra o link mostrado na aba Conta do tablet.','err')}
+/* Envia a leitura para a tabela public.leituras do Supabase do PDV
+   (antes era ntfy.sh, que falhou no teste real). O tablet logado consulta
+   as leituras deste topic, processa e apaga. Chave publishable: pública,
+   protegida pelas policies da tabela (anon só insere). */
+var SB_URL='https://cxawkwfrvdvrnxpofadr.supabase.co';
+var SB_KEY='sb_publishable_WPXzMqXQ08r3pH3ttfeBHA_m1WvCGvT';
 function enviar(code){
   code=String(code).trim();if(!code||!topic)return;
   var agora=Date.now();if(code===lastCode&&agora-lastTime<2500)return;
   lastCode=code;lastTime=agora;
-  fetch('https://ntfy.sh/'+topic,{method:'POST',body:code}).then(function(r){
-    if(!r.ok)throw 0;ult.textContent=code;msg('Enviado ao tablet','ok');if(navigator.vibrate)navigator.vibrate(80);
-  }).catch(function(){msg('Falha ao enviar. Verifique a internet do celular.','err')});
+  fetch(SB_URL+'/rest/v1/leituras',{
+    method:'POST',
+    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,
+             'Content-Type':'application/json','Prefer':'return=minimal'},
+    body:JSON.stringify({topic:topic,code:code})
+  }).then(function(r){
+    if(r.ok){ult.textContent=code;msg('Enviado ao tablet','ok');if(navigator.vibrate)navigator.vibrate(80);return}
+    return r.text().then(function(t){
+      var det='HTTP '+r.status;
+      try{var j=JSON.parse(t);if(j&&(j.message||j.hint))det+=': '+(j.message||j.hint)}catch(e){if(t)det+=': '+t.slice(0,120)}
+      msg('Falha ao enviar ('+det+'). Verifique a internet do celular.','err');
+    });
+  }).catch(function(e){msg('Falha ao enviar. Verifique a internet do celular.'+(e&&e.message?' ('+e.message+')':''),'err')});
 }
 document.getElementById('env').onclick=function(){var i=document.getElementById('man');enviar(i.value);i.value=''};
 function usarZXing(stream){
