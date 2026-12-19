@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
             + "'));document.head.appendChild(s);} }catch(e){}})();";
 
     private ThermalPrinter printer;
-    private volatile String currentHost = "";
+    private volatile String currentHost = HOME_HOST; // app só abre o PDV; onPageStarted atualiza ao navegar
 
     private ValueCallback<Uri> uploadMsg;
     private ValueCallback<Uri[]> uploadMsgArray;
@@ -563,7 +563,7 @@ public class MainActivity extends Activity {
                             final String headersJson, final String body) {
             if (id == null || !id.matches("[A-Za-z0-9_-]{1,32}")) return;
             if (!HOME_HOST.equals(currentHost)) {
-                httpCallback(id, 0, "");
+                httpCallback(id, 0, "origem não reconhecida: " + currentHost);
                 return;
             }
             Thread t = new Thread(new Runnable() {
@@ -620,7 +620,14 @@ public class MainActivity extends Activity {
                         text = readAll(in);
                     } catch (Exception e) {
                         status = 0;
-                        text = "";
+                        // Diagnóstico visível na tela (sem dados sensíveis):
+                        // classe + mensagem da falha de rede/TLS.
+                        String detail = e.getClass().getSimpleName();
+                        if (e.getMessage() != null && e.getMessage().length() > 0) {
+                            detail += ": " + e.getMessage();
+                        }
+                        text = detail.replace('\n', ' ').replace('\r', ' ');
+                        if (text.length() > 300) text = text.substring(0, 300);
                     } finally {
                         if (conn != null) conn.disconnect();
                     }
@@ -780,8 +787,25 @@ public class MainActivity extends Activity {
         }
 
         private Socket enableTls(Socket socket) {
+            return enableTls(socket, null);
+        }
+
+        private Socket enableTls(Socket socket, String host) {
             if (socket instanceof SSLSocket) {
                 SSLSocket ssl = (SSLSocket) socket;
+                // SNI: com factory customizada, o HttpsURLConnection do Android
+                // 4.4 não manda o nome do host no handshake e o Supabase/
+                // Cloudflare derruba a conexão. setHostname é método do
+                // SSLSocket do Android (não existe no Java padrão): reflexão,
+                // antes do handshake, sem quebrar se não existir.
+                if (host != null && host.length() > 0) {
+                    try {
+                        java.lang.reflect.Method setHostname = ssl.getClass()
+                                .getMethod("setHostname", String.class);
+                        setHostname.invoke(ssl, host);
+                    } catch (Exception ignored) {
+                    }
+                }
                 List<String> wanted = new ArrayList<String>();
                 for (String p : ssl.getSupportedProtocols()) {
                     if ("TLSv1.2".equals(p) || "TLSv1.1".equals(p)) wanted.add(p);
@@ -806,29 +830,31 @@ public class MainActivity extends Activity {
         @Override
         public Socket createSocket(Socket s, String host, int port, boolean autoClose)
                 throws IOException {
-            return enableTls(delegate.createSocket(s, host, port, autoClose));
+            return enableTls(delegate.createSocket(s, host, port, autoClose), host);
         }
 
         @Override
         public Socket createSocket(String host, int port) throws IOException {
-            return enableTls(delegate.createSocket(host, port));
+            return enableTls(delegate.createSocket(host, port), host);
         }
 
         @Override
         public Socket createSocket(String host, int port, InetAddress localHost, int localPort)
                 throws IOException {
-            return enableTls(delegate.createSocket(host, port, localHost, localPort));
+            return enableTls(delegate.createSocket(host, port, localHost, localPort), host);
         }
 
         @Override
         public Socket createSocket(InetAddress host, int port) throws IOException {
-            return enableTls(delegate.createSocket(host, port));
+            return enableTls(delegate.createSocket(host, port),
+                    host == null ? null : host.getHostName());
         }
 
         @Override
         public Socket createSocket(InetAddress address, int port,
                                    InetAddress localAddress, int localPort) throws IOException {
-            return enableTls(delegate.createSocket(address, port, localAddress, localPort));
+            return enableTls(delegate.createSocket(address, port, localAddress, localPort),
+                    address == null ? null : address.getHostName());
         }
     }
 
