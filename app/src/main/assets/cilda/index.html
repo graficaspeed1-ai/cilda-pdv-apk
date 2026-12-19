@@ -226,10 +226,10 @@ function xhrT(method,path,body,token,cb){
  if(token)headers['Authorization']='Bearer '+token;
  var bodyText=body?JSON.stringify(body):null;
  function done(status,text){
-  if(!status)return cb(new Error('sem conexão'));
+  if(!status){var e0=new Error('sem conexão');e0.status=0;e0.detail=text||'';return cb(e0)}
   var j=null;try{j=JSON.parse(text)}catch(e){}
   if(status>=200&&status<300)cb(null,j);
-  else cb(new Error((j&&(j.message||j.msg||j.error_description))||('HTTP '+status)),j);
+  else{var e1=new Error((j&&(j.message||j.msg||j.error_description))||('HTTP '+status));e1.status=status;e1.code=(j&&j.error_code)||'';cb(e1,j)}
  }
  if(window.AndroidHttp&&window.AndroidHttp.request){
   var id='h'+(++__httpSeq);__httpPending[id]=done;
@@ -294,7 +294,7 @@ function unlock(){
 }
 function checkProfile(token,userId,cb){
  xhrT('GET','/rest/v1/profiles?select=store_id,role&user_id=eq.'+userId,null,token,function(err,rows){
-  if(err)return cb(new Error('rede'));
+  if(err){var er=new Error('rede');er.detail=err.detail||'';return cb(er)}
   if(!rows||!rows.length)return cb(new Error('semvinculo'));
   cb(null,rows[0]);
  });
@@ -303,7 +303,7 @@ function afterAuth(j,email,cb){
  sessSave(j,email);
  checkProfile(sess.access_token,sess.user_id,function(err,row){
   if(err&&err.message=='semvinculo'){sessClear();return cb('Esta conta não tem acesso à loja Cilda Biju. Fale com o administrador.')}
-  if(err)return cb('Sem conexão para confirmar seu acesso. Verifique a internet e tente de novo. Seus dados locais estão guardados.');
+  if(err)return cb('Sem conexão para confirmar seu acesso'+(err.detail?' ('+err.detail+')':'')+'. Verifique a internet e tente de novo. Seus dados locais estão guardados.');
   sess.store_id=row.store_id;sess.role=row.role;
   try{localStorage.setItem('cb_session',JSON.stringify(sess))}catch(e){}
   cb(null);
@@ -311,7 +311,13 @@ function afterAuth(j,email,cb){
 }
 function authLogin(email,pass,cb){
  xhrT('POST','/auth/v1/token?grant_type=password',{email:email,password:pass},null,function(err,j){
-  if(err)return cb('E-mail ou senha incorretos, ou sem conexão. Confira e tente de novo.');
+  if(err){
+   if(err.status==400||err.code=='invalid_credentials'||/invalid login/i.test(err.message||''))
+    return cb('E-mail ou senha incorretos. Confira e tente de novo.');
+   if(!err.status)
+    return cb('Sem conexão com o servidor'+(err.detail?' ('+err.detail+')':'')+'. Verifique a internet e tente de novo.');
+   return cb('Não foi possível entrar ('+(err.message||('HTTP '+err.status))+'). Tente de novo.');
+  }
   afterAuth(j,email,cb);
  });
 }

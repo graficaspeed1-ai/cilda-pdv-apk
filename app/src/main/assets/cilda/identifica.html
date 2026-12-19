@@ -32,7 +32,7 @@ function request(method,path,body,cb){
  if(method==='PATCH')headers['Prefer']='return=representation';
  var bodyText=body?JSON.stringify(body):null;
  function done(status,text){var data=null;try{data=text?JSON.parse(text):null}catch(e){}
-  cb(status>=200&&status<300?null:((data&&data.message)||(status?status+' erro':'sem conexão')),data,{status:status,responseText:text||''});}
+  cb(status>=200&&status<300?null:((data&&data.message)||(status?status+' erro':'sem conexão'+(text?' ('+text+')':''))),data,{status:status,responseText:text||''});}
  if(window.AndroidHttp&&window.AndroidHttp.request){
   var id='h'+(++__httpSeq);__httpPending[id]=done;
   try{window.AndroidHttp.request(id,method,URL+path,JSON.stringify(headers),bodyText||'');return;}
