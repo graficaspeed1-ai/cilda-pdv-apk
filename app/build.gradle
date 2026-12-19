@@ -43,4 +43,8 @@ android {
 
 dependencies {
     implementation 'com.journeyapps:zxing-android-embedded:3.6.0'
+    // Provider TLS moderno (BoringSSL) embutido: o OpenSSL antigo do Android 4.4
+    // é recusado pelo Supabase ("unsupported protocol") mesmo forçando TLS 1.2.
+    // 2.5.2 declara minSdk 9 no AAR, compatível com o minSdk 19 do app.
+    implementation 'org.conscrypt:conscrypt-android:2.5.2'
 }
