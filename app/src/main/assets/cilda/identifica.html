@@ -2,62 +2,252 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CILDA Identifica Produtos</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f1f6;color:#281a35;font:16px Arial,sans-serif}header{background:#281a35;color:#fff;padding:14px;display:flex;align-items:center;justify-content:space-between}header b{font: bold 22px Georgia,serif}main{max-width:760px;margin:auto;padding:14px}.card{background:#fff;border:1px solid #e5dce8;border-radius:12px;padding:16px;margin-bottom:14px}h1{font: bold 22px Georgia,serif;margin:0 0 8px}h2{font: bold 18px Georgia,serif;margin:0 0 12px}.muted{color:#706779;font-size:14px;line-height:1.45}input,button{font:inherit;min-height:46px;border-radius:9px;padding:10px 12px}input{border:1px solid #d9d0df;width:100%;background:#fff;color:#281a35}button{border:0;background:#b03a6e;color:#fff;font-weight:bold}.secondary{background:#eee8f1;color:#281a35;border:1px solid #ddd3e3}.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1;min-width:0}.field{margin-top:10px}.field label{display:block;font-size:13px;color:#706779;margin-bottom:4px}.status{padding:10px;background:#f2edf4;border-radius:8px;margin-top:10px;font-size:14px}.good{color:#167447}.bad{color:#a12d5f}.hidden{display:none}.actions{display:flex;gap:8px;margin-top:12px}.actions button{flex:1}.product{font-size:18px;font-weight:bold}.small{font-size:13px;color:#706779;margin-top:5px}
+*{box-sizing:border-box}body{margin:0;background:#f5f1f6;color:#281a35;font:16px Arial,sans-serif}header{background:#281a35;color:#fff;padding:14px;display:flex;align-items:center;justify-content:space-between}header b{font:bold 22px Georgia,serif}main{max-width:760px;margin:auto;padding:14px}.card{background:#fff;border:1px solid #e5dce8;border-radius:12px;padding:16px;margin-bottom:14px}h1{font:bold 22px Georgia,serif;margin:0 0 8px}h2{font:bold 18px Georgia,serif;margin:0 0 12px}.muted{color:#706779;font-size:14px;line-height:1.45}input,button{font:inherit;min-height:46px;border-radius:9px;padding:10px 12px}input{border:1px solid #d9d0df;width:100%;background:#fff;color:#281a35}button{border:0;background:#b03a6e;color:#fff;font-weight:bold}button:disabled{opacity:.55}.secondary{background:#eee8f1;color:#281a35;border:1px solid #ddd3e3}.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1;min-width:0}.field{margin-top:10px}.field label{display:block;font-size:13px;color:#706779;margin-bottom:4px}.status{padding:10px;background:#f2edf4;border-radius:8px;margin-top:10px;font-size:14px;line-height:1.45}.good{color:#167447}.bad{color:#a12d5f}.hidden{display:none}.actions{display:flex;gap:8px;margin-top:12px}.actions button{flex:1}.product{font-size:18px;font-weight:bold}.small{font-size:13px;color:#706779;margin-top:5px;line-height:1.45}
 </style></head><body>
 <header><b>CILDA</b><span>IDENTIFICA PRODUTOS</span></header>
 <main>
-<section class="card"><h1>Identificar produto</h1><p class="muted">Use o botão LER CÓDIGO do aplicativo ou um leitor USB/Bluetooth. Você também pode digitar o código.</p>
-<div class="row"><input id="code" placeholder="Código de barras" inputmode="numeric"><button id="find">BUSCAR</button></div>
+<section class="card"><h1>Identificar produto</h1><p class="muted">Use o botão LER CÓDIGO do aplicativo ou um leitor USB/Bluetooth. Você também pode digitar o código da etiqueta, por exemplo PLA027-1.</p>
+<div class="row"><input id="code" placeholder="Ex.: PLA027-1 ou código de barras" autocomplete="off" autocapitalize="characters"><button id="find">BUSCAR</button></div>
 <div id="status" class="status">Entre no CILDA PDV antes de usar esta função.</div></section>
 <section id="found" class="card hidden"><h2>Resultado</h2><div id="summary"></div></section>
 <section id="edit" class="card hidden"><h2 id="editTitle">Cadastrar produto</h2>
 <div class="field"><label>Nome do produto</label><input id="name" placeholder="Nome do produto"></div>
-<div class="row"><div class="field"><label>Categoria</label><input id="category" placeholder="Ex.: Brincos"></div><div class="field"><label>Preço de venda (R$)</label><input id="price" type="number" min="0" step="0.01" placeholder="0,00"></div></div>
-<div class="field"><label>SKU / Referência</label><input id="sku" placeholder="Opcional"></div>
+<div class="row"><div class="field"><label>Categoria</label><input id="category" placeholder="Ex.: Brincos"></div><div class="field"><label>Preço de venda (R$)</label><input id="price" inputmode="decimal" placeholder="0,00"></div></div>
+<div class="field"><label>SKU / Referência</label><input id="sku" placeholder="Opcional" autocomplete="off" autocapitalize="characters"></div>
 <div class="actions"><button id="save">SALVAR NO PDV</button><button id="cancel" class="secondary">CANCELAR</button></div></section>
 <div class="actions"><button id="back" class="secondary">VOLTAR AO PDV</button></div>
 <p class="small">Cadastro compartilhado da loja · CILDA Biju e Acessórios</p>
 </main>
 <script>
 (function(){
-var URL='https://cxawkwfrvdvrnxpofadr.supabase.co',KEY='sb_publishable_WPXzMqXQ08r3pH3ttfeBHA_m1WvCGvT',store=null,token=null,snap=null,products=[],current='',match=null;
+var URL='https://cxawkwfrvdvrnxpofadr.supabase.co',KEY='sb_publishable_WPXzMqXQ08r3pH3ttfeBHA_m1WvCGvT';
+var store=null,token=null,snap=null,products=[],productKey='p',current='',match=null,matchIndex=-1,loaded=false,saving=false;
 function $(id){return document.getElementById(id)}
 function msg(t,k){$('status').className='status '+(k||'');$('status').innerHTML=t}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function trim(s){return String(s==null?'':s).replace(/^\s+|\s+$/g,'')}
+function normCode(s){return trim(s).replace(/\s+/g,'')}
+function codeKey(s){return normCode(s).toLowerCase()}
+function validCode(s){return /^[A-Za-z0-9-]{3,32}$/.test(s)}
+function money(v){return 'R$ '+Number(v||0).toFixed(2).replace('.',',')}
+function parsePrice(s){s=trim(s);if(s.indexOf(',')>-1)s=s.replace(/\./g,'').replace(',','.');return Number(s)}
 var __httpSeq=0,__httpPending={};
 window.__androidHttpCb=function(id,status,text){var cb=__httpPending[id];if(!cb)return;delete __httpPending[id];cb(status,text||'')};
 function request(method,path,body,cb){
- /* No APK, usa a ponte nativa AndroidHttp (TLS 1.2); na web, XMLHttpRequest. */
+ /* No APK, usa a ponte nativa AndroidHttp; na web, XMLHttpRequest. */
  var headers={'apikey':KEY,'Authorization':'Bearer '+token,'Content-Type':'application/json'};
  if(method==='PATCH')headers['Prefer']='return=representation';
  var bodyText=body?JSON.stringify(body):null;
  function done(status,text){var data=null;try{data=text?JSON.parse(text):null}catch(e){}
-  cb(status>=200&&status<300?null:((data&&data.message)||(status?status+' erro':'sem conexão'+(text?' ('+text+')':''))),data,{status:status,responseText:text||''});}
+  var detail=data&&(data.message||data.msg||data.error_description||data.error);
+  cb(status>=200&&status<300?null:(detail||(status?('HTTP '+status):('sem conexão'+(text?' ('+text+')':'')))),data,{status:status,responseText:text||''});}
  if(window.AndroidHttp&&window.AndroidHttp.request){
   var id='h'+(++__httpSeq);__httpPending[id]=done;
   try{window.AndroidHttp.request(id,method,URL+path,JSON.stringify(headers),bodyText||'');return;}
   catch(e){delete __httpPending[id];}
  }
  var x=new XMLHttpRequest();x.open(method,URL+path,true);
- for(var k in headers)x.setRequestHeader(k,headers[k]);
+ for(var k in headers)if(headers.hasOwnProperty(k))x.setRequestHeader(k,headers[k]);
  x.onreadystatechange=function(){if(x.readyState===4)done(x.status,x.responseText)};
  x.onerror=function(){done(0,'')};
  x.send(bodyText);
 }
-function getToken(){try{var raw=localStorage.getItem('sb-cxawkwfrvdvrnxpofadr-auth-token');if(raw){var s=JSON.parse(raw);return s.access_token||null}}catch(e){}return null}
-function init(){token=getToken();if(!token){msg('Não encontrei uma sessão ativa. Faça login no CILDA PDV e abra novamente.','bad');return}
-request('GET','/auth/v1/user',null,function(e,u){if(e||!u||!u.id){msg('Sua sessão expirou. Entre novamente no CILDA PDV.','bad');return}request('GET','/rest/v1/profiles?select=store_id&user_id=eq.'+encodeURIComponent(u.id)+'&limit=1',null,function(pe,d){if(pe||!d||!d.length||!d[0].store_id){msg('Não foi possível identificar a loja deste usuário. '+(pe||''),'bad');return}store=d[0].store_id;load()})})}
-function load(){request('GET','/rest/v1/snapshots?select=data,rev&store_id=eq.'+encodeURIComponent(store)+'&limit=1',null,function(e,d){if(e||!d||!d.length){msg('Falha ao carregar catálogo: '+(e||'sem registro'),'bad');return}snap=d[0];products=snap.data&&snap.data.P instanceof Array?snap.data.P:[];msg('Conectado. '+products.length+' produtos no cadastro.','good')})}
-function find(code){var i,p;for(i=0;i<products.length;i++){p=products[i]||{};if(String(p.barcode||p.ean||p.gtin||'')===code)return p}return null}
-function identify(){var code=$('code').value.replace(/^\s+|\s+$/g,'');if(!/^\d{8,14}$/.test(code)){msg('Digite um código de barras válido, com 8 a 14 números.','bad');return}current=code;match=find(code);$('found').className='card';$('edit').className='card hidden';if(match){$('summary').innerHTML='<div class="product">'+esc(match.n||'Produto')+'</div><div class="small">SKU: '+esc(match.sku||'—')+' · Código: '+esc(code)+'</div><div class="small">Preço: R$ '+Number(match.p||0).toFixed(2).replace('.',',')+'</div>';msg('Produto encontrado no catálogo da loja.','good');$('editTitle').innerHTML='Vincular ou corrigir produto';$('name').value=match.n||'';$('category').value=match.c||'';$('price').value=match.p||'';$('sku').value=match.sku||''}else{$('summary').innerHTML='<div class="product">Código ainda não cadastrado</div><div class="small">Código: '+esc(code)+'</div>';msg('Não localizado. Preencha os dados para cadastrar.','bad');$('editTitle').innerHTML='Novo produto';$('name').value='';$('category').value='';$('price').value='';$('sku').value='EAN-'+code}$('edit').className='card'}
-function save(){if(!snap){msg('Catálogo ainda não carregado.','bad');return}var name=$('name').value.replace(/^\s+|\s+$/g,'');var price=Number(String($('price').value).replace(',','.'));if(!name){msg('Informe o nome do produto.','bad');return}if(!isFinite(price)||price<0){msg('Informe um preço válido.','bad');return}
-var next=JSON.parse(JSON.stringify(snap.data||{})),arr=next.P instanceof Array?next.P.slice():[],target=null,duplicate=null,max=0,i;for(i=0;i<arr.length;i++){if(Number(arr[i].id)>max)max=Number(arr[i].id)||0;if(String(arr[i].barcode||arr[i].ean||arr[i].gtin||'')===current)duplicate=arr[i];if(match&&String(arr[i].id)===String(match.id))target=arr[i]}
-if(duplicate&&(!target||String(duplicate.id)!==String(target.id))){msg('Este código já pertence a '+esc(duplicate.n||'outro produto')+'.','bad');return}
-if(target){target.barcode=current;target.n=name;target.c=$('category').value||'Sem categoria';target.p=price;target.sku=$('sku').value||target.sku}else{arr.push({id:max+1,sku:$('sku').value||('EAN-'+current),n:name,c:$('category').value||'Sem categoria',p:price,v:{},barcode:current})}
-next.P=arr;msg('Salvando no cadastro compartilhado…');
-request('PATCH','/rest/v1/snapshots?store_id=eq.'+encodeURIComponent(store)+'&rev=eq.'+encodeURIComponent(snap.rev),{data:next,rev:Number(snap.rev)+1},function(e,d){if(e){msg('Não foi possível salvar: '+e+'. Atualize o catálogo e tente novamente.','bad');load();return}if(!d||!d.length){msg('O cadastro foi alterado em outro dispositivo. Os dados foram atualizados; confira e tente novamente.','bad');load();return}snap=d[0];products=snap.data.P||[];match=find(current);$('summary').innerHTML='<div class="product">'+esc(match.n)+'</div><div class="small">Código '+esc(current)+' salvo no cadastro da loja.</div>'; $('edit').className='card hidden';msg('Produto salvo e sincronizado com o CILDA PDV.','good')})}
-window.onBarcodeScanned=function(code){$('code').value=String(code||'');identify()};
-$('find').onclick=identify;$('code').onkeydown=function(e){e=e||window.event;if(e.keyCode===13)identify()};$('save').onclick=save;$('cancel').onclick=function(){$('edit').className='card hidden'};$('back').onclick=function(){window.location.href='https://cildabijueacessorios.netlify.app/'};
+function getToken(){
+ try{
+  var raw=localStorage.getItem('sb-cxawkwfrvdvrnxpofadr-auth-token');
+  if(!raw)return null;
+  var s=JSON.parse(raw);
+  if(!s||!s.access_token)return null;
+  if(s.expires_at&&Number(s.expires_at)*1000<=Date.now())return 'expired';
+  return s.access_token;
+ }catch(e){return null}
+}
+function init(){
+ token=getToken();
+ if(token==='expired'){token=null;msg('Sua sessão expirou. Volte ao CILDA PDV, entre novamente e abra o Identifica outra vez.','bad');return}
+ if(!token){msg('Não encontrei uma sessão ativa. Faça login no CILDA PDV e abra novamente.','bad');return}
+ msg('Conectando ao cadastro da loja…');
+ request('GET','/auth/v1/user',null,function(e,u){
+  if(e||!u||!u.id){msg('Sua sessão expirou ou não foi aceita. Volte ao CILDA PDV, entre novamente e abra o Identifica outra vez.'+(e?' ('+esc(e)+')':''),'bad');return}
+  request('GET','/rest/v1/profiles?select=store_id&user_id=eq.'+encodeURIComponent(u.id)+'&limit=1',null,function(pe,d){
+   if(pe||!d||!d.length||!d[0].store_id){msg('Não foi possível identificar a loja deste usuário.'+(pe?' '+esc(pe):''),'bad');return}
+   store=d[0].store_id;load();
+  });
+ });
+}
+function snapshotProducts(data){
+ if(data&&data.p instanceof Array)return {key:'p',items:data.p};
+ if(data&&data.P instanceof Array)return {key:'P',items:data.P};
+ return {key:'p',items:[]};
+}
+function load(after){
+ loaded=false;
+ request('GET','/rest/v1/snapshots?select=data,rev&store_id=eq.'+encodeURIComponent(store)+'&limit=1',null,function(e,d){
+  if(e){msg('Falha ao carregar catálogo: '+esc(e),'bad');return}
+  if(!d||!d.length){snap=null;products=[];msg('Ainda não há cadastro na nuvem. No PDV, envie os dados para a nuvem na aba Conta e tente novamente.','bad');return}
+  snap=d[0];
+  var found=snapshotProducts(snap.data);
+  productKey=found.key;products=found.items;loaded=true;
+  msg('Conectado. '+products.length+' produtos no cadastro. Digite ou leia um código.','good');
+  if(after)after();
+ });
+}
+function productCodes(p){return [p&&p.c,p&&p.barcode,p&&p.ean,p&&p.gtin,p&&p.sku]}
+function hasCode(p,code){
+ var wanted=codeKey(code),codes=productCodes(p),i;
+ for(i=0;i<codes.length;i++)if(codes[i]!=null&&codeKey(codes[i])===wanted)return true;
+ return false;
+}
+function findIndex(code){for(var i=0;i<products.length;i++)if(hasCode(products[i],code))return i;return -1}
+function categoryOf(p){
+ if(p&&p.k)return p.k;
+ /* Formato antigo: c guardava a categoria quando ainda não havia k. */
+ if(productKey==='P'&&p&&p.c&&!p.sku)return p.c;
+ return '';
+}
+function skuOf(p){return (p&&(p.sku||p.c))||''}
+function showSummary(p,code){
+ $('summary').innerHTML='<div class="product">'+esc(p.n||'Produto')+'</div>'+
+  '<div class="small">Código interno: '+esc(p.c||'—')+' · SKU: '+esc(p.sku||'—')+'</div>'+
+  '<div class="small">Código lido: '+esc(code)+' · Categoria: '+esc(categoryOf(p)||'Sem categoria')+'</div>'+
+  '<div class="small">Preço: '+money(p.p)+'</div>';
+}
+function identify(){
+ var code=normCode($('code').value);
+ $('code').value=code;
+ if(!validCode(code)){msg('Digite um código válido, com 3 a 32 letras, números ou hífen. Exemplo: PLA027-1.','bad');return}
+ if(!loaded){msg('O catálogo ainda está carregando. Aguarde a mensagem “Conectado” e toque em BUSCAR novamente.','bad');return}
+ current=code;
+ matchIndex=findIndex(code);
+ match=matchIndex>=0?products[matchIndex]:null;
+ $('found').className='card';
+ if(match){
+  showSummary(match,code);
+  msg('Produto encontrado no cadastro da loja. Confira os dados e toque em SALVAR NO PDV para vincular este código.','good');
+  $('editTitle').innerHTML='Vincular código ao produto';
+  $('name').value=match.n||'';
+  $('category').value=categoryOf(match);
+  $('price').value=match.p==null?'':String(match.p).replace('.',',');
+  $('sku').value=match.sku||'';
+ }else{
+  $('summary').innerHTML='<div class="product">Código ainda não cadastrado</div><div class="small">Código: '+esc(code)+'</div>';
+  msg('Código não localizado. Preencha os dados para cadastrar este produto.','bad');
+  $('editTitle').innerHTML='Novo produto';
+  $('name').value='';$('category').value='';$('price').value='';$('sku').value=code;
+ }
+ $('edit').className='card';
+}
+function uniqueInternal(base,arr,skipIndex){
+ var candidate=base||current,suffix=2,i;
+ while(true){
+  var collision=false;
+  for(i=0;i<arr.length;i++){
+   if(i===skipIndex)continue;
+   if(codeKey(arr[i]&&arr[i].c)===codeKey(candidate)){collision=true;break}
+  }
+  if(!collision)return candidate;
+  candidate=(base||current)+'-'+suffix;suffix++;
+ }
+}
+function patchLocal(saved){
+ /* Mesma origem do PDV: atualiza também cb_p2 para a leitura funcionar
+    ao voltar, sem precisar baixar a nuvem e substituir vendas/caixa. */
+ try{
+  var local=JSON.parse(localStorage.getItem('cb_p2')||'[]');
+  if(!(local instanceof Array))return;
+  var idx=-1,i;
+  for(i=0;i<local.length;i++){
+   if(codeKey(local[i]&&local[i].c)===codeKey(saved.c)||hasCode(local[i],current)){idx=i;break}
+  }
+  if(idx>=0){
+   local[idx].barcode=current;
+   local[idx].n=saved.n;local[idx].k=saved.k;local[idx].p=saved.p;
+   if(saved.sku)local[idx].sku=saved.sku;
+  }else{
+   local.push({c:saved.c,sku:saved.sku||saved.c,n:saved.n,k:saved.k,p:saved.p,barcode:current});
+  }
+  localStorage.setItem('cb_p2',JSON.stringify(local));
+ }catch(e){}
+}
+function save(){
+ if(saving)return;
+ if(!snap||!loaded){msg('Catálogo ainda não carregado. Aguarde conectar e busque o código novamente.','bad');return}
+ if(!current||!validCode(current)){msg('Busque um código válido antes de salvar.','bad');return}
+ var name=trim($('name').value),category=trim($('category').value)||'Sem categoria';
+ var price=parsePrice($('price').value),sku=normCode($('sku').value);
+ if(!name){msg('Informe o nome do produto.','bad');return}
+ if(!isFinite(price)||price<0){msg('Informe um preço válido.','bad');return}
+ if(sku&&!validCode(sku)){msg('O SKU deve ter 3 a 32 letras, números ou hífen.','bad');return}
+
+ var next=JSON.parse(JSON.stringify(snap.data||{}));
+ var found=snapshotProducts(next),arr=found.items.slice(),i;
+ var targetIndex=match?matchIndex:-1;
+ /* Reconfere no array que será gravado, sem depender de id. */
+ if(targetIndex<0||!arr[targetIndex]||!hasCode(arr[targetIndex],current)){
+  targetIndex=-1;
+  for(i=0;i<arr.length;i++)if(hasCode(arr[i],current)){targetIndex=i;break}
+ }
+ for(i=0;i<arr.length;i++){
+  if(i===targetIndex)continue;
+  var barcodeCodes=[arr[i]&&arr[i].barcode,arr[i]&&arr[i].ean,arr[i]&&arr[i].gtin],j;
+  for(j=0;j<barcodeCodes.length;j++){
+   if(barcodeCodes[j]!=null&&codeKey(barcodeCodes[j])===codeKey(current)){
+    msg('Este código já está vinculado a '+esc(arr[i].n||'outro produto')+'.','bad');return;
+   }
+  }
+  if(sku&&(codeKey(arr[i]&&arr[i].sku)===codeKey(sku)||codeKey(arr[i]&&arr[i].c)===codeKey(sku))){
+   msg('Este SKU/código interno já pertence a '+esc(arr[i].n||'outro produto')+'.','bad');return;
+  }
+ }
+
+ var saved;
+ if(targetIndex>=0){
+  saved=arr[targetIndex];
+  var legacyCategoryCode=(found.key==='P'&&saved.c&&!saved.k&&!saved.sku);
+  saved.barcode=current;
+  saved.n=name;
+  saved.k=category;
+  saved.p=price;
+  if(sku)saved.sku=sku;
+  /* No formato antigo, c podia ser a categoria. Corrige só nesse caso,
+     preservando b, v e qualquer outro campo já existente. */
+  if(!saved.c||legacyCategoryCode){
+   saved.c=uniqueInternal(saved.sku||current,arr,targetIndex);
+  }
+  if(!saved.sku)saved.sku=saved.c;
+ }else{
+  var internal=uniqueInternal(sku||current,arr,-1);
+  saved={c:internal,sku:sku||internal,n:name,k:category,p:price,barcode:current};
+  arr.push(saved);
+ }
+ next[found.key]=arr;
+ saving=true;$('save').disabled=true;
+ msg('Salvando no cadastro compartilhado…');
+ request('PATCH','/rest/v1/snapshots?store_id=eq.'+encodeURIComponent(store)+'&rev=eq.'+encodeURIComponent(snap.rev),
+  {data:next,rev:Number(snap.rev)+1},function(e,d){
+   saving=false;$('save').disabled=false;
+   if(e){msg('Não foi possível salvar: '+esc(e)+'. Confira a conexão e tente novamente.','bad');return}
+   if(!d||!d.length){
+    match=null;matchIndex=-1;
+    msg('O cadastro foi alterado em outro aparelho. Recarreguei os dados; busque o código e salve novamente.','bad');
+    load();return;
+   }
+   snap=d[0];
+   var refreshed=snapshotProducts(snap.data);
+   productKey=refreshed.key;products=refreshed.items;loaded=true;
+   matchIndex=findIndex(current);match=matchIndex>=0?products[matchIndex]:saved;
+   patchLocal(match);
+   showSummary(match,current);
+   $('found').className='card';$('edit').className='card hidden';
+   msg('Produto salvo e código '+esc(current)+' vinculado. Volte ao PDV e leia novamente para vender.','good');
+  });
+}
+window.onBarcodeScanned=function(code){$('code').value=normCode(code);identify()};
+$('find').onclick=identify;
+$('code').onkeydown=function(e){e=e||window.event;if(e.keyCode===13)identify()};
+$('save').onclick=save;
+$('cancel').onclick=function(){$('edit').className='card hidden'};
+$('back').onclick=function(){window.location.href='index.html'};
 init();
 })();
 </script></body></html>
