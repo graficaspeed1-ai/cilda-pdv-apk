@@ -549,7 +549,7 @@ public class MainActivity extends Activity {
                         conn.setConnectTimeout(15000);
                         conn.setReadTimeout(15000);
                         conn.setInstanceFollowRedirects(false);
-                        conn.setRequestMethod(m);
+                        boolean methodOverride = setRequestMethodCompat(conn, m);
                         if (headersJson != null && headersJson.length() > 0) {
                             JSONObject headers = new JSONObject(headersJson);
                             Iterator<String> keys = headers.keys();
@@ -563,6 +563,10 @@ public class MainActivity extends Activity {
                                     conn.setRequestProperty(k, headers.optString(k, ""));
                                 }
                             }
+                        }
+                        if (methodOverride) {
+                            // Fallback só se a reflexão do PATCH falhar (ver abaixo).
+                            conn.setRequestProperty("X-HTTP-Method-Override", "PATCH");
                         }
                         if (body != null && body.length() > 0 && !"GET".equals(m)) {
                             byte[] data = body.getBytes("UTF-8");
@@ -594,6 +598,44 @@ public class MainActivity extends Activity {
             }, "cilda-http");
             t.setDaemon(true);
             t.start();
+        }
+
+        /**
+         * Define o método HTTP contornando a validação do Android antigo.
+         *
+         * O HttpURLConnection do Android 4.4 rejeita PATCH em
+         * setRequestMethod (ProtocolException: Unknown method 'PATCH'),
+         * e o PDV usa PATCH para salvar no Supabase (snapshot/Identifica).
+         * Workaround clássico: gravar "PATCH" direto no campo method da
+         * classe pai via reflexão, antes de conectar — corpo e headers
+         * seguem normais. Se a reflexão falhar, cai para POST e o chamador
+         * manda X-HTTP-Method-Override: PATCH.
+         *
+         * @return true se precisou do fallback POST + override.
+         */
+        private boolean setRequestMethodCompat(HttpURLConnection conn, String m)
+                throws IOException {
+            try {
+                conn.setRequestMethod(m);
+                return false;
+            } catch (IOException e) {
+                if (!"PATCH".equals(m)) throw e;
+            }
+            Class<?> cls = conn.getClass();
+            while (cls != null) {
+                try {
+                    java.lang.reflect.Field f = cls.getDeclaredField("method");
+                    f.setAccessible(true);
+                    f.set(conn, "PATCH");
+                    return false;
+                } catch (NoSuchFieldException e) {
+                    cls = cls.getSuperclass();
+                } catch (Exception e) {
+                    break;
+                }
+            }
+            conn.setRequestMethod("POST");
+            return true;
         }
 
         private String readAll(InputStream in) throws IOException {
