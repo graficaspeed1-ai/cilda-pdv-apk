@@ -41,6 +41,13 @@ h2{margin:0;font:bold 22px Georgia,serif}
 .tot{font:bold 34px Georgia,serif;color:#A8742B}
 .g2{display:flex;flex-wrap:wrap}.g2 button{width:48%;height:54px;border-radius:12px;margin:0 4% 10px 0}.g2 button:nth-child(2n){margin-right:0}
 .fin{height:56px;margin-top:20px;border:0;border-radius:14px;background:#B03A6E;color:#fff;font-weight:bold;font-size:17px}.fin:disabled{background:#E9B3CB;opacity:1}
+#fn{height:72px;margin-top:16px;border-radius:16px;background:#A12D5F;font-size:20px;letter-spacing:.3px;-webkit-box-shadow:0 6px 18px rgba(161,45,95,.45);box-shadow:0 6px 18px rgba(161,45,95,.45)}
+#fn:disabled{background:#C94F83;color:#fff}
+.tools{display:flex;flex-wrap:wrap;width:100%}
+.tool{width:48.5%;margin:0 1.5% 16px 0;background:#fff;border:1px solid #E8E4EC;border-radius:16px;padding:22px 18px;text-align:left;height:auto}
+.tool b{display:block;font-size:20px;color:#A12D5F;margin-bottom:6px}
+.tool span{display:block;color:#6F6579;font-size:14px;line-height:1.45}
+@media (max-width:1000px){.tool{width:100%;margin-right:0}}
 .ov{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(42,27,61,.55);display:flex;align-items:center;justify-content:center}
 .dl{width:360px;background:#fff;border-radius:18px;padding:24px}
 .op{height:56px;line-height:56px;padding:0 16px;border-radius:12px;background:#F1EDF4;cursor:pointer;margin-top:12px}.op span{float:right;font-size:13px}
@@ -92,6 +99,12 @@ textarea{height:90px;border:1px solid #E4DFEA;border-radius:12px;padding:10px;fo
 <button class="fin" id="fn" data-a="fin"></button>
 </aside>
 </main>
+<main id="ft" class="pg" hidden><div class="tools">
+<button class="tool" data-a="tool-print"><b>IMPRESSORA</b><span>Escolher e configurar a impressora do recibo.</span></button>
+<button class="tool" data-a="tool-scan"><b>LER CÓDIGO</b><span>Ler o código de barras e lançar o produto na venda.</span></button>
+<button class="tool" data-a="tool-camera"><b>CÂMERA</b><span>Usar a câmera do tablet para ler o código de barras.</span></button>
+<button class="tool" data-a="tool-identify"><b>IDENTIFICAR</b><span>Cadastrar e identificar produtos pelo código de barras.</span></button>
+</div></main>
 <main id="cx" class="pg" hidden></main>
 <main id="ac" class="pg" hidden></main>
 <div id="m"></div><div id="t" hidden></div>
@@ -133,7 +146,7 @@ function z2(n){return ('0'+n).slice(-2)}
 function fh(t){var d=new Date(t);return z2(d.getDate())+'/'+z2(d.getMonth()+1)+' '+z2(d.getHours())+':'+z2(d.getMinutes())}
 function pm(s){s=String(s).replace(/^\s+|\s+$/g,'');if(s.indexOf(',')>-1)s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)||0}
 function rH(){var n=0,sum=0;S.forEach(function(s){if(today(s)){n++;sum+=s.tt}});$('#st').innerHTML='<b>Cilda</b> · Caixa <b style="color:'+(C?'#1E7A4C':'#A12D5F')+'">'+(C?'aberto':'fechado')+'</b> · Hoje: <b>'+n+'</b> · <b>'+R(sum)+'</b>'}
-function rN(){$('#nv').innerHTML=[['v','Vender'],['cx','Caixa'],['ac','Conta']].map(function(t){return '<button data-a="tab" data-c="'+t[0]+'"'+(t[0]==view?' class="cur"':'')+'>'+t[1]+'</button>'}).join('')}
+function rN(){$('#nv').innerHTML=[['v','Vender'],['cx','Caixa'],['ft','Ferramentas'],['ac','Conta']].map(function(t){return '<button data-a="tab" data-c="'+t[0]+'"'+(t[0]==view?' class="cur"':'')+'>'+t[1]+'</button>'}).join('')}
 function rK(){var cs=['Todos','Cabelo','Pregadeiras','Brincos','Colares','Pulseiras','Anéis'];P.forEach(function(p){if(cs.indexOf(p.k)<0)cs.push(p.k)});$('#ch').innerHTML=cs.map(function(c){return '<button data-a="cat" data-c="'+esc(c)+'"'+(c==cat?' class="on"':'')+'>'+esc(c)+'</button>'}).join('')}
 function rP(){$('#pg').innerHTML=['Pix','Débito','Crédito','Dinheiro'].map(function(m){return '<button data-a="pay" data-c="'+m+'"'+(m==pay?' class="on"':'')+'>'+m+'</button>'}).join('')}
 function flt(){return P.filter(function(p){return (cat=='Todos'||p.k==cat)&&(!q||(p.n+' '+p.c+' '+(p.barcode||'')+' '+(p.sku||'')).toLowerCase().indexOf(q)>-1)})}
@@ -282,7 +295,7 @@ function gErr(t){var e=$('#g_err');if(e)e.textContent=t||''}
 function lock(msg){
  stopES();sb.token=null;sb.store=null;
  $('#gate').hidden=false;$('#hd').hidden=true;
- $('#v').hidden=true;$('#cx').hidden=true;$('#ac').hidden=true;
+ $('#v').hidden=true;$('#cx').hidden=true;$('#ft').hidden=true;$('#ac').hidden=true;
  var em=$('#g_email');if(em&&sess&&sess.email)em.value=sess.email;
  var b=$('#g_btn');if(b){b.disabled=false;b.textContent='Entrar'}
  gErr(msg||'');
@@ -425,9 +438,10 @@ function sbPull(){
 }
 
 function rAll(){rH();rN();rK();rP();rG();rC();if(view=='cx')rX();if(view=='ac')rA()}
-function setView(v){view=v;$('#v').hidden=v!='v';$('#cx').hidden=v!='cx';$('#ac').hidden=v!='ac';rAll()}
+function setView(v){view=v;$('#v').hidden=v!='v';$('#cx').hidden=v!='cx';$('#ft').hidden=v!='ft';$('#ac').hidden=v!='ac';rAll()}
 document.addEventListener('click',function(e){var b=up(e.target);if(!b)return;var a=b.getAttribute('data-a'),c=b.getAttribute('data-c'),v=b.getAttribute('data-v')||'';
 if(a=='x'){if(e.target==b)$('#m').innerHTML='';return}
+if(a.indexOf('tool-')==0){var t=a.substring(5);if(window.AndroidTools&&AndroidTools[t])AndroidTools[t]();else if(t=='identify')location.href='identifica.html';else toast('Disponível no aplicativo do tablet');return}
 if(a=='tab')setView(c);
 else if(a=='cat'){cat=c;rK();rG()}
 else if(a=='pick')pick(c);
