@@ -206,55 +206,11 @@ public class MainActivity extends Activity {
         printer = new ThermalPrinter(this);
         webView.addJavascriptInterface(new PrintBridge(), "AndroidPrinter");
         webView.addJavascriptInterface(new HttpBridge(), "AndroidHttp");
+        webView.addJavascriptInterface(new ToolsBridge(), "AndroidTools");
         FrameLayout root = new FrameLayout(this);
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        Button cameraScanBtn = new Button(this);
-        cameraScanBtn.setText("CÂMERA");
-        cameraScanBtn.setAlpha(0.9f);
-        cameraScanBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { startCameraScanner(); }
-        });
-
-        Button identifyBtn = new Button(this);
-        identifyBtn.setText("IDENTIFICAR");
-        identifyBtn.setAlpha(0.9f);
-        identifyBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { webView.loadUrl(HOME_URL + "identifica.html"); }
-        });
-
-        Button scanBtn = new Button(this);
-        scanBtn.setText("LER CÓDIGO");
-        scanBtn.setAlpha(0.9f);
-        scanBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivityForResult(new Intent(MainActivity.this, ScannerActivity.class), REQ_SCAN);
-            }
-        });
-        float d = getResources().getDisplayMetrics().density;
-        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.RIGHT);
-        blp.rightMargin = (int) (16 * d);
-        blp.bottomMargin = (int) (16 * d);
-        Button printBtn = new Button(this);
-        printBtn.setText("IMPRESSORA");
-        printBtn.setAlpha(0.9f);
-        printBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                printer.choose(null);
-            }
-        });
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.addView(printBtn);
-        bar.addView(scanBtn);
-        bar.addView(cameraScanBtn);
-        bar.addView(identifyBtn);
-        root.addView(bar, blp);
         setContentView(root);
 
         WebSettings settings = webView.getSettings();
@@ -875,6 +831,43 @@ public class MainActivity extends Activity {
                                    InetAddress localAddress, int localPort) throws IOException {
             return enableTls(delegate.createSocket(address, port, localAddress, localPort),
                     address == null ? null : address.getHostName());
+        }
+    }
+
+    /** Aba Ferramentas do PDV: mesmas ações dos antigos botões sobrepostos. */
+    private class ToolsBridge {
+        @JavascriptInterface
+        public void print() {
+            if (!HOME_HOST.equals(currentHost)) return;
+            runOnUiThread(new Runnable() {
+                @Override public void run() { printer.choose(null); }
+            });
+        }
+
+        @JavascriptInterface
+        public void scan() {
+            if (!HOME_HOST.equals(currentHost)) return;
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    startActivityForResult(new Intent(MainActivity.this, ScannerActivity.class), REQ_SCAN);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void camera() {
+            if (!HOME_HOST.equals(currentHost)) return;
+            runOnUiThread(new Runnable() {
+                @Override public void run() { startCameraScanner(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void identify() {
+            if (!HOME_HOST.equals(currentHost)) return;
+            runOnUiThread(new Runnable() {
+                @Override public void run() { webView.loadUrl(HOME_URL + "identifica.html"); }
+            });
         }
     }
 
