@@ -35,8 +35,32 @@ import com.google.zxing.integration.android.IntentResult;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.Socket;
+import java.net.URL;
+import java.security.KeyManagementException;
+import java.security.KeyStore;
+import java.security.NoSuchAlgorithmException;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
 
 /**
  * WebView simples para o PDV CILDA.
@@ -47,6 +71,8 @@ public class MainActivity extends Activity {
     private WebView webView;
     private static final String HOME_URL = "https://cildabijueacessorios.netlify.app/";
     private static final String HOME_HOST = "cildabijueacessorios.netlify.app";
+    // Único destino permitido para a ponte HTTP nativa (Supabase do PDV).
+    private static final String SUPABASE_HOST = "cxawkwfrvdvrnxpofadr.supabase.co";
     private static final int REQ_FILE = 1001;
     private static final int REQ_SCAN = 1002;
     private static final int REQ_CAMERA_PERMISSION = 1003;
@@ -177,6 +203,7 @@ public class MainActivity extends Activity {
         webView = new WebView(this);
         printer = new ThermalPrinter(this);
         webView.addJavascriptInterface(new PrintBridge(), "AndroidPrinter");
+        webView.addJavascriptInterface(new HttpBridge(), "AndroidHttp");
         FrameLayout root = new FrameLayout(this);
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -516,6 +543,292 @@ public class MainActivity extends Activity {
         if (uploadMsgArray != null) {
             uploadMsgArray.onReceiveValue(result != null ? new Uri[]{result} : null);
             uploadMsgArray = null;
+        }
+    }
+
+
+    /**
+     * Ponte HTTP nativa para o Supabase.
+     *
+     * O WebView do Android 4.4 não habilita TLS 1.2 por padrão e não fecha
+     * HTTPS com o Supabase (login/sync falhavam como "sem conexão", mesmo com
+     * e-mail e senha certos). Aqui a requisição sai pelo Java, com TLS 1.2
+     * forçado, e o resultado volta ao JS em window.__androidHttpCb(id, status, texto).
+     * Status 0 = falha de rede/TLS. Só aceita https para o host do Supabase do PDV
+     * e só a partir da página do próprio PDV (HOME_HOST).
+     */
+    private class HttpBridge {
+        @JavascriptInterface
+        public void request(final String id, final String method, final String url,
+                            final String headersJson, final String body) {
+            if (id == null || !id.matches("[A-Za-z0-9_-]{1,32}")) return;
+            if (!HOME_HOST.equals(currentHost)) {
+                httpCallback(id, 0, "");
+                return;
+            }
+            Thread t = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    int status = 0;
+                    String text = "";
+                    HttpURLConnection conn = null;
+                    try {
+                        URL u = new URL(url);
+                        if (!"https".equalsIgnoreCase(u.getProtocol())
+                                || !SUPABASE_HOST.equalsIgnoreCase(u.getHost())
+                                || (u.getPort() != -1 && u.getPort() != 443)) {
+                            throw new IOException("destino não permitido");
+                        }
+                        String m = method == null ? "GET" : method.toUpperCase();
+                        if (!("GET".equals(m) || "POST".equals(m) || "PATCH".equals(m)
+                                || "PUT".equals(m) || "DELETE".equals(m))) {
+                            throw new IOException("método não permitido");
+                        }
+                        conn = (HttpURLConnection) u.openConnection();
+                        if (conn instanceof HttpsURLConnection) {
+                            ((HttpsURLConnection) conn).setSSLSocketFactory(tls12Factory());
+                        }
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(15000);
+                        conn.setInstanceFollowRedirects(false);
+                        conn.setRequestMethod(m);
+                        if (headersJson != null && headersJson.length() > 0) {
+                            JSONObject headers = new JSONObject(headersJson);
+                            Iterator<String> keys = headers.keys();
+                            while (keys.hasNext()) {
+                                String k = keys.next();
+                                // Só os cabeçalhos que o PDV usa; nada de ponte genérica.
+                                if ("apikey".equalsIgnoreCase(k)
+                                        || "Authorization".equalsIgnoreCase(k)
+                                        || "Content-Type".equalsIgnoreCase(k)
+                                        || "Prefer".equalsIgnoreCase(k)) {
+                                    conn.setRequestProperty(k, headers.optString(k, ""));
+                                }
+                            }
+                        }
+                        if (body != null && body.length() > 0 && !"GET".equals(m)) {
+                            byte[] data = body.getBytes("UTF-8");
+                            conn.setDoOutput(true);
+                            conn.setFixedLengthStreamingMode(data.length);
+                            OutputStream out = conn.getOutputStream();
+                            out.write(data);
+                            out.flush();
+                            out.close();
+                        }
+                        status = conn.getResponseCode();
+                        InputStream in = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                        text = readAll(in);
+                    } catch (Exception e) {
+                        status = 0;
+                        text = "";
+                    } finally {
+                        if (conn != null) conn.disconnect();
+                    }
+                    httpCallback(id, status, text);
+                }
+            }, "cilda-http");
+            t.setDaemon(true);
+            t.start();
+        }
+
+        private String readAll(InputStream in) throws IOException {
+            if (in == null) return "";
+            try {
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                byte[] chunk = new byte[8192];
+                int n;
+                while ((n = in.read(chunk)) != -1) {
+                    buf.write(chunk, 0, n);
+                    if (buf.size() > 32 * 1024 * 1024) throw new IOException("resposta grande demais");
+                }
+                return new String(buf.toByteArray(), "UTF-8");
+            } finally {
+                in.close();
+            }
+        }
+    }
+
+    private void httpCallback(final String id, final int status, final String text) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (webView == null) return;
+                String js = "window.__androidHttpCb&&window.__androidHttpCb("
+                        + jsQuote(id) + "," + status + "," + jsQuote(text == null ? "" : text) + ");";
+                if (Build.VERSION.SDK_INT >= 19) {
+                    webView.evaluateJavascript(js, null);
+                } else {
+                    webView.loadUrl("javascript:" + js);
+                }
+            }
+        });
+    }
+
+    private static String jsQuote(String value) {
+        // JSONObject.quote escapa aspas/barras/quebras; U+2028/U+2029 quebram
+        // literais de string no WebView antigo, então escapamos também.
+        return JSONObject.quote(value).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+    }
+
+    private static SSLSocketFactory tls12FactoryCache;
+
+    private synchronized SSLSocketFactory tls12Factory()
+            throws NoSuchAlgorithmException, KeyManagementException {
+        if (tls12FactoryCache == null) {
+            SSLContext ctx = SSLContext.getInstance("TLSv1.2");
+            ctx.init(null, new TrustManager[]{combinedTrustManager()}, null);
+            tls12FactoryCache = new Tls12SocketFactory(ctx.getSocketFactory());
+        }
+        return tls12FactoryCache;
+    }
+
+    /**
+     * Raízes modernas embutidas (assets/certs): o Android 4.4 não confia na
+     * ISRG Root X1 (Let's Encrypt) nem nas raízes GTS, que são as CAs que a
+     * Cloudflare/Supabase usam hoje — sem isto, mesmo com TLS 1.2 a validação
+     * do certificado falharia no tablet. A validação continua completa
+     * (cadeia + nome do host pelo HttpsURLConnection); só somamos âncoras.
+     */
+    private X509TrustManager combinedTrustManager() {
+        X509TrustManager system = null;
+        X509TrustManager embedded = null;
+        try {
+            TrustManagerFactory tmf = TrustManagerFactory.getInstance(
+                    TrustManagerFactory.getDefaultAlgorithm());
+            tmf.init((KeyStore) null);
+            system = firstX509(tmf);
+        } catch (Exception ignored) {
+        }
+        try {
+            String[] files = {"certs/isrg_root_x1.pem", "certs/isrg_root_x2.pem",
+                    "certs/gts_root_r1.pem", "certs/gts_root_r3.pem", "certs/gts_root_r4.pem"};
+            KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
+            ks.load(null, null);
+            CertificateFactory cf = CertificateFactory.getInstance("X.509");
+            for (int i = 0; i < files.length; i++) {
+                InputStream in = getAssets().open(files[i]);
+                try {
+                    ks.setCertificateEntry("root" + i, cf.generateCertificate(in));
+                } finally {
+                    in.close();
+                }
+            }
+            TrustManagerFactory tmf = TrustManagerFactory.getInstance(
+                    TrustManagerFactory.getDefaultAlgorithm());
+            tmf.init(ks);
+            embedded = firstX509(tmf);
+        } catch (Exception ignored) {
+        }
+        final X509TrustManager sys = system;
+        final X509TrustManager emb = embedded;
+        return new X509TrustManager() {
+            @Override
+            public void checkClientTrusted(X509Certificate[] chain, String authType)
+                    throws CertificateException {
+                if (sys != null) sys.checkClientTrusted(chain, authType);
+                else if (emb != null) emb.checkClientTrusted(chain, authType);
+                else throw new CertificateException("sem âncoras de confiança");
+            }
+
+            @Override
+            public void checkServerTrusted(X509Certificate[] chain, String authType)
+                    throws CertificateException {
+                CertificateException failure = null;
+                if (sys != null) {
+                    try {
+                        sys.checkServerTrusted(chain, authType);
+                        return;
+                    } catch (CertificateException e) {
+                        failure = e;
+                    }
+                }
+                if (emb != null) {
+                    emb.checkServerTrusted(chain, authType);
+                    return;
+                }
+                throw failure != null ? failure
+                        : new CertificateException("sem âncoras de confiança");
+            }
+
+            @Override
+            public X509Certificate[] getAcceptedIssuers() {
+                List<X509Certificate> all = new ArrayList<X509Certificate>();
+                if (sys != null) {
+                    for (X509Certificate c : sys.getAcceptedIssuers()) all.add(c);
+                }
+                if (emb != null) {
+                    for (X509Certificate c : emb.getAcceptedIssuers()) all.add(c);
+                }
+                return all.toArray(new X509Certificate[all.size()]);
+            }
+        };
+    }
+
+    private static X509TrustManager firstX509(TrustManagerFactory tmf) {
+        for (TrustManager tm : tmf.getTrustManagers()) {
+            if (tm instanceof X509TrustManager) return (X509TrustManager) tm;
+        }
+        return null;
+    }
+
+    /** Força TLS 1.2 (e 1.1) em todo socket: no Android 4.4 o TLS 1.2 existe, mas vem desligado. */
+    private static class Tls12SocketFactory extends SSLSocketFactory {
+        private final SSLSocketFactory delegate;
+
+        Tls12SocketFactory(SSLSocketFactory delegate) {
+            this.delegate = delegate;
+        }
+
+        private Socket enableTls(Socket socket) {
+            if (socket instanceof SSLSocket) {
+                SSLSocket ssl = (SSLSocket) socket;
+                List<String> wanted = new ArrayList<String>();
+                for (String p : ssl.getSupportedProtocols()) {
+                    if ("TLSv1.2".equals(p) || "TLSv1.1".equals(p)) wanted.add(p);
+                }
+                if (!wanted.isEmpty()) {
+                    ssl.setEnabledProtocols(wanted.toArray(new String[wanted.size()]));
+                }
+            }
+            return socket;
+        }
+
+        @Override
+        public String[] getDefaultCipherSuites() {
+            return delegate.getDefaultCipherSuites();
+        }
+
+        @Override
+        public String[] getSupportedCipherSuites() {
+            return delegate.getSupportedCipherSuites();
+        }
+
+        @Override
+        public Socket createSocket(Socket s, String host, int port, boolean autoClose)
+                throws IOException {
+            return enableTls(delegate.createSocket(s, host, port, autoClose));
+        }
+
+        @Override
+        public Socket createSocket(String host, int port) throws IOException {
+            return enableTls(delegate.createSocket(host, port));
+        }
+
+        @Override
+        public Socket createSocket(String host, int port, InetAddress localHost, int localPort)
+                throws IOException {
+            return enableTls(delegate.createSocket(host, port, localHost, localPort));
+        }
+
+        @Override
+        public Socket createSocket(InetAddress host, int port) throws IOException {
+            return enableTls(delegate.createSocket(host, port));
+        }
+
+        @Override
+        public Socket createSocket(InetAddress address, int port,
+                                   InetAddress localAddress, int localPort) throws IOException {
+            return enableTls(delegate.createSocket(address, port, localAddress, localPort));
         }
     }
 
