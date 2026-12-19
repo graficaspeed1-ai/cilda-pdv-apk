@@ -24,7 +24,26 @@ var URL='https://cxawkwfrvdvrnxpofadr.supabase.co',KEY='sb_publishable_WPXzMqXQ0
 function $(id){return document.getElementById(id)}
 function msg(t,k){$('status').className='status '+(k||'');$('status').innerHTML=t}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function request(method,path,body,cb){var x=new XMLHttpRequest();x.open(method,URL+path,true);x.setRequestHeader('apikey',KEY);x.setRequestHeader('Authorization','Bearer '+token);x.setRequestHeader('Content-Type','application/json');if(method==='PATCH')x.setRequestHeader('Prefer','return=representation');x.onreadystatechange=function(){if(x.readyState===4){var data=null;try{data=x.responseText?JSON.parse(x.responseText):null}catch(e){}cb(x.status>=200&&x.status<300?null:(data&&data.message||x.status+' '+x.statusText),data,x)}};x.send(body?JSON.stringify(body):null)}
+var __httpSeq=0,__httpPending={};
+window.__androidHttpCb=function(id,status,text){var cb=__httpPending[id];if(!cb)return;delete __httpPending[id];cb(status,text||'')};
+function request(method,path,body,cb){
+ /* No APK, usa a ponte nativa AndroidHttp (TLS 1.2); na web, XMLHttpRequest. */
+ var headers={'apikey':KEY,'Authorization':'Bearer '+token,'Content-Type':'application/json'};
+ if(method==='PATCH')headers['Prefer']='return=representation';
+ var bodyText=body?JSON.stringify(body):null;
+ function done(status,text){var data=null;try{data=text?JSON.parse(text):null}catch(e){}
+  cb(status>=200&&status<300?null:((data&&data.message)||(status?status+' erro':'sem conexão')),data,{status:status,responseText:text||''});}
+ if(window.AndroidHttp&&window.AndroidHttp.request){
+  var id='h'+(++__httpSeq);__httpPending[id]=done;
+  try{window.AndroidHttp.request(id,method,URL+path,JSON.stringify(headers),bodyText||'');return;}
+  catch(e){delete __httpPending[id];}
+ }
+ var x=new XMLHttpRequest();x.open(method,URL+path,true);
+ for(var k in headers)x.setRequestHeader(k,headers[k]);
+ x.onreadystatechange=function(){if(x.readyState===4)done(x.status,x.responseText)};
+ x.onerror=function(){done(0,'')};
+ x.send(bodyText);
+}
 function getToken(){try{var raw=localStorage.getItem('sb-cxawkwfrvdvrnxpofadr-auth-token');if(raw){var s=JSON.parse(raw);return s.access_token||null}}catch(e){}return null}
 function init(){token=getToken();if(!token){msg('Não encontrei uma sessão ativa. Faça login no CILDA PDV e abra novamente.','bad');return}
 request('GET','/auth/v1/user',null,function(e,u){if(e||!u||!u.id){msg('Sua sessão expirou. Entre novamente no CILDA PDV.','bad');return}request('GET','/rest/v1/profiles?select=store_id&user_id=eq.'+encodeURIComponent(u.id)+'&limit=1',null,function(pe,d){if(pe||!d||!d.length||!d[0].store_id){msg('Não foi possível identificar a loja deste usuário. '+(pe||''),'bad');return}store=d[0].store_id;load()})})}
