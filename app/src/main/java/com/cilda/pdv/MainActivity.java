@@ -323,8 +323,8 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                view.evaluateJavascript(TRACK_JS, null);
-                view.evaluateJavascript(PRINT_JS, null);
+                runJs(view, TRACK_JS);
+                runJs(view, PRINT_JS);
                 // Sem injeção de layout: TABLET_MODE_JS/MOBILE_MODE_JS eram para o DOM do
                 // site anterior e quebrariam o PDV atualizado, que já nasce para o tablet.
             }
@@ -454,8 +454,15 @@ public class MainActivity extends Activity {
     }
 
     private void fillBarcode(String code) {
-        webView.evaluateJavascript(TRACK_JS, null);
-        webView.evaluateJavascript("window.__fillBarcode(" + JSONObject.quote(code) + ");", null);
+        runJs(webView, TRACK_JS);
+        runJs(webView, "window.__fillBarcode(" + JSONObject.quote(code) + ");");
+    }
+
+    /** evaluateJavascript só existe da API 19; abaixo disso, javascript: URL. */
+    private static void runJs(WebView view, String js) {
+        if (view == null) return;
+        if (Build.VERSION.SDK_INT >= 19) view.evaluateJavascript(js, null);
+        else view.loadUrl("javascript:" + js);
     }
 
     @Override
@@ -941,6 +948,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        // Android 4.4: sem sync, cookies/sessão podem se perder se o app for morto.
+        try { CookieSyncManager.getInstance().sync(); } catch (Exception ignored) { }
         if (webView != null) webView.onPause();
         super.onPause();
     }
