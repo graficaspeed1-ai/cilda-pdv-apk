@@ -137,7 +137,7 @@ function pcode(p){return [p.c,p.barcode,p.ean,p.gtin,p.sku]}
 function pfCode(code){code=String(code).toLowerCase();return fnd(P,function(p){var a=pcode(p);for(var i=0;i<a.length;i++)if(a[i]&&String(a[i]).toLowerCase()==code)return true;return false})}
 function AT(){return $('#at').checked}
 function inCart(c,v){var i=fnd(cart,function(i){return i.c==c&&i.v==v});return i?i.q:0}
-function lt(i){var p=pf(i.c);return AT()&&p.b?Math.floor(i.q/p.b[0])*p.b[1]+(i.q%p.b[0])*p.p:i.q*p.p}
+function lt(i){var p=pf(i.c);if(!p)return 0;return AT()&&p.b?Math.floor(i.q/p.b[0])*p.b[1]+(i.q%p.b[0])*p.p:i.q*p.p}
 function calc(){var sb=0;cart.forEach(function(i){sb+=lt(i)});sb=Math.round(sb*100)/100;var d=Math.min(100,Math.max(0,parseFloat($('#dc').value)||0));return{sb:sb,d:d,tt:Math.round((sb-sb*d/100)*100)/100}}
 function today(s){return new Date(s.t).toDateString()==new Date().toDateString()}
 function toast(t){var e=$('#t');e.textContent=t;e.hidden=false;clearTimeout(tm);tm=setTimeout(function(){e.hidden=true},2600)}
@@ -151,13 +151,13 @@ function rK(){var cs=['Todos','Cabelo','Pregadeiras','Brincos','Colares','Pulsei
 function rP(){$('#pg').innerHTML=['Pix','Débito','Crédito','Dinheiro'].map(function(m){return '<button data-a="pay" data-c="'+m+'"'+(m==pay?' class="on"':'')+'>'+m+'</button>'}).join('')}
 function flt(){return P.filter(function(p){return (cat=='Todos'||p.k==cat)&&(!q||(p.n+' '+p.c+' '+(p.barcode||'')+' '+(p.sku||'')).toLowerCase().indexOf(q)>-1)})}
 function rG(){$('#gr').innerHTML=flt().map(function(p){return '<div class="pc" role="button" data-a="pick" data-c="'+esc(p.c)+'"><b>'+esc(p.n)+'</b><small>'+esc(p.c)+'</small><small class="pk">'+(p.b?p.b[0]+' por '+R(p.b[1]):'')+'</small><span class="pr">'+R(p.p)+'</span></div>'}).join('')}
-function rC(){var cs=calc();$('#ci').innerHTML=cart.length?cart.map(function(i){var p=pf(i.c),a='data-c="'+esc(i.c)+'" data-v="'+esc(i.v)+'"';return '<div class="ci"><div class="r"><div><b>'+esc(p.n)+'</b> <small>'+esc(i.v)+'</small></div><span>'+R(lt(i))+'</span></div><div class="r" style="margin-top:8px"><div class="qt"><button class="sq" data-a="mn" '+a+' aria-label="Diminuir">-</button><span>'+i.q+'</span><button class="sq" data-a="pl" '+a+' aria-label="Aumentar">+</button></div><button data-a="rm" '+a+'>Remover</button></div></div>'}).join(''):'<p class="mut ct">Toque num produto ou leia o código para começar a venda.</p>';
+function rC(){var cs=calc();$('#ci').innerHTML=cart.length?cart.map(function(i){var p=pf(i.c)||{n:'Produto removido'},a='data-c="'+esc(i.c)+'" data-v="'+esc(i.v)+'"';return '<div class="ci"><div class="r"><div><b>'+esc(p.n)+'</b> <small>'+esc(i.v)+'</small></div><span>'+R(lt(i))+'</span></div><div class="r" style="margin-top:8px"><div class="qt"><button class="sq" data-a="mn" '+a+' aria-label="Diminuir">-</button><span>'+i.q+'</span><button class="sq" data-a="pl" '+a+' aria-label="Aumentar">+</button></div><button data-a="rm" '+a+'>Remover</button></div></div>'}).join(''):'<p class="mut ct">Toque num produto ou leia o código para começar a venda.</p>';
 $('#sb').textContent=R(cs.sb);$('#tt').textContent=R(cs.tt);var f=$('#fn');f.disabled=!cart.length||!C;f.textContent=!C?'Caixa fechado – abra na aba Caixa':cart.length?'Finalizar venda · '+R(cs.tt):'Adicione produtos para finalizar'}
 function add(c,v){if(!C)return toast('Abra o caixa para vender');var p=pf(c);if(p&&p.v&&v){var x=fnd(p.v,function(x){return x.n==v});if(x&&typeof x.s=='number'&&inCart(c,v)>=x.s)return toast('Estoque insuficiente: '+p.n+' '+v+' ('+x.s+')')}var i=fnd(cart,function(i){return i.c==c&&i.v==v});if(i)i.q++;else cart.push({c:c,v:v,q:1});rC()}
-function pick(c){if(!C)return toast('Abra o caixa para vender');var p=pf(c);if(!p.v)return add(c,'');$('#m').innerHTML='<div class="ov" data-a="x"><div class="dl" role="dialog" aria-label="Escolha a variação"><div class="r"><b>'+esc(p.n)+'</b><span class="mut">'+R(p.p)+'</span></div><div class="mut" style="margin-top:12px">Escolha a variação</div>'+p.v.map(function(x){return '<div class="op" role="button" data-a="opt" data-c="'+esc(p.c)+'" data-v="'+esc(x.n)+'"><b>'+esc(x.n)+'</b><span class="mut">'+Math.max(0,x.s-inCart(p.c,x.n))+' em estoque</span></div>'}).join('')+'<button data-a="x" style="width:100%;margin-top:12px">Cancelar</button></div></div>'}
+function pick(c){if(!C)return toast('Abra o caixa para vender');var p=pf(c);if(!p)return toast('Produto não encontrado');if(!p.v)return add(c,'');$('#m').innerHTML='<div class="ov" data-a="x"><div class="dl" role="dialog" aria-label="Escolha a variação"><div class="r"><b>'+esc(p.n)+'</b><span class="mut">'+R(p.p)+'</span></div><div class="mut" style="margin-top:12px">Escolha a variação</div>'+p.v.map(function(x){return '<div class="op" role="button" data-a="opt" data-c="'+esc(p.c)+'" data-v="'+esc(x.n)+'"><b>'+esc(x.n)+'</b><span class="mut">'+Math.max(0,x.s-inCart(p.c,x.n))+' em estoque</span></div>'}).join('')+'<button data-a="x" style="width:100%;margin-top:12px">Cancelar</button></div></div>'}
 function fin(){if(!cart.length||!C)return;var cs=calc(),n=1,sale;S.forEach(function(x){if(x.n>=n)n=x.n+1});
-sale={n:n,cx:C.id,t:Date.now(),pay:pay,at:AT(),d:cs.d,sb:cs.sb,tt:cs.tt,it:cart.map(function(i){return {c:i.c,n:pf(i.c).n,v:i.v,q:i.q,tot:lt(i)}})};S.push(sale);
-cart.forEach(function(i){var p=pf(i.c);if(p.v){var x=fnd(p.v,function(x){return x.n==i.v});x.s=Math.max(0,x.s-i.q)}});
+sale={n:n,cx:C.id,t:Date.now(),pay:pay,at:AT(),d:cs.d,sb:cs.sb,tt:cs.tt,it:cart.map(function(i){var pp=pf(i.c);return {c:i.c,n:pp?pp.n:'Produto removido',v:i.v,q:i.q,tot:lt(i)}})};S.push(sale);
+cart.forEach(function(i){var p=pf(i.c);if(p&&p.v){var x=fnd(p.v,function(x){return x.n==i.v});if(x)x.s=Math.max(0,x.s-i.q)}});
 sv('s',S);sv('p2',P);cart=[];$('#dc').value=0;$('#at').checked=false;rAll();toast('Venda #'+pad(n)+' registrada');if(cfg.auto)printTxt(rcpt(sale))}
 /* ---------- Caixa ---------- */
 function sum(cx){var vs=S.filter(function(s){return s.cx==cx.id}),pays={'Pix':0,'Débito':0,'Crédito':0,'Dinheiro':0},t=0,sup=0,san=0;vs.forEach(function(s){pays[s.pay]+=s.tt;t+=s.tt});(cx.op||[]).forEach(function(o){if(o.k=='s')sup+=o.v;else san+=o.v});return{n:vs.length,total:t,pays:pays,sup:sup,san:san,esp:Math.round((cx.fundo+pays['Dinheiro']+sup-san)*100)/100}}
@@ -184,7 +184,7 @@ function updConn(){var e=$('#cn');if(e){e.textContent=conn;e.className=conn=='co
 /* Celular como leitor via Supabase (antes ntfy.sh/EventSource, que falhou):
    o leitor.html insere em public.leituras; aqui, logado, consultamos a cada
    ~2s pelo xhrT (ponte nativa no APK), processamos e apagamos as leituras. */
-var scanTimer=null,scanBusy=false,lastReadId=0;
+var scanTimer=null,scanBusy=false,lastReadId=0,scanBaseline=true;
 function stopScanPoll(){if(scanTimer){clearInterval(scanTimer);scanTimer=null}scanBusy=false;conn='parado';updConn()}
 function pollLeituras(){
  if(scanBusy||!sb.token)return;scanBusy=true;
@@ -192,6 +192,11 @@ function pollLeituras(){
   scanBusy=false;
   if(err){conn='reconectando…';updConn();return}
   conn='conectado';updConn();
+  if(scanBaseline){scanBaseline=false;
+   /* Leituras velhas (celular leu com tablet fechado/offline) nao entram na venda ao abrir. */
+   if(rows&&rows.length){var old=[];for(var oi=0;oi<rows.length;oi++){if(rows[oi]&&rows[oi].id>lastReadId)lastReadId=rows[oi].id;if(rows[oi])old.push(rows[oi].id)}
+    if(old.length)xhr('DELETE','/rest/v1/leituras?id=in.('+old.join(',')+')',null,function(){});}
+   return;}
   if(!rows||!rows.length)return;
   var ids=[];
   for(var i=0;i<rows.length;i++){
@@ -303,7 +308,7 @@ function qrMatrix(text){
 }
 function drawQr(link){
  var cv=$('#scanqr');if(!cv||!cv.getContext)return;
- var m=qrMatrix(link);if(!m)return;
+ var m=qrMatrix(link);if(!m){var c2=cv.getContext('2d');c2.fillStyle='#A12D5F';c2.font='14px sans-serif';c2.fillText('Link longo demais',10,90);c2.fillText('para o QR code.',10,112);return;}
  var n=m.length,quiet=4,scale=Math.max(3,Math.floor(216/(n+quiet*2))),size=(n+quiet*2)*scale;
  cv.width=size;cv.height=size;cv.style.width=size+'px';cv.style.height=size+'px';
  var ctx=cv.getContext('2d');
@@ -343,14 +348,15 @@ var SB_URL='https://cxawkwfrvdvrnxpofadr.supabase.co';
 var SB_KEY_PADRAO='sb_publishable_WPXzMqXQ08r3pH3ttfeBHA_m1WvCGvT'; /* mesma chave pública do identifica.html */
 var sb={token:null,store:null,rev:null,email:''};
 function sbKey(){return SB_KEY_PADRAO} /* chave fixa, igual ao projeto anterior (identifica.html) */
-function xhr(method,path,body,cb){xhrT(method,path,body,sb.token,cb)}
+function xhr(method,path,body,cb,extra){xhrT(method,path,body,sb.token,cb,extra)}
 /* No APK (tablet Android antigo), o WebView não fecha HTTPS/TLS com o Supabase:
    a chamada sai pela ponte nativa AndroidHttp (TLS 1.2 forçado no Java).
    Na web, sem ponte, segue o XMLHttpRequest de sempre. */
 var __httpSeq=0,__httpPending={};
 window.__androidHttpCb=function(id,status,text){var cb=__httpPending[id];if(!cb)return;delete __httpPending[id];cb(status,text||'')};
-function xhrT(method,path,body,token,cb){
+function xhrT(method,path,body,token,cb,extra){
  var headers={'apikey':sbKey(),'Content-Type':'application/json'};
+ if(extra)for(var hk in extra)headers[hk]=extra[hk];
  if(token)headers['Authorization']='Bearer '+token;
  var bodyText=body?JSON.stringify(body):null;
  function done(status,text){
@@ -360,14 +366,21 @@ function xhrT(method,path,body,token,cb){
   else{var e1=new Error((j&&(j.message||j.msg||j.error_description))||('HTTP '+status));e1.status=status;e1.code=(j&&j.error_code)||'';cb(e1,j)}
  }
  if(window.AndroidHttp&&window.AndroidHttp.request){
-  var id='h'+(++__httpSeq);__httpPending[id]=done;
+  var id='h'+(++__httpSeq),answered=false;
+  __httpPending[id]=function(st,tx){if(answered)return;answered=true;done(st,tx)};
+  setTimeout(function(){if(!answered){answered=true;delete __httpPending[id];done(0,'tempo esgotado')}},25000);
   try{window.AndroidHttp.request(id,method,SB_URL+path,JSON.stringify(headers),bodyText||'');return;}
   catch(e){delete __httpPending[id];}
  }
- var x=new XMLHttpRequest();x.open(method,SB_URL+path,true);
+ var x=new XMLHttpRequest(),xDone=false;
+ function xFinish(st,tx){if(xDone)return;xDone=true;done(st,tx)}
+ x.open(method,SB_URL+path,true);
  for(var k in headers)x.setRequestHeader(k,headers[k]);
- x.onreadystatechange=function(){if(x.readyState==4)done(x.status,x.responseText)};
- x.onerror=function(){done(0,'')};
+ try{x.timeout=25000}catch(e){}
+ x.onreadystatechange=function(){if(x.readyState==4)xFinish(x.status,x.responseText)};
+ x.onerror=function(){xFinish(0,'')};
+ x.ontimeout=function(){xFinish(0,'tempo esgotado')};
+ setTimeout(function(){xFinish(0,'tempo esgotado')},30000);
  x.send(bodyText);
 }
 function sbStatus(t){var e=$('#sb_st');if(e)e.textContent=t}
@@ -520,10 +533,12 @@ function sbPush(){
   if(!snap){
    xhr('POST','/rest/v1/snapshots',{store_id:sb.store,data:data,rev:1},function(e2){sbStatus(e2?('Falha no envio: '+e2.message):'Dados enviados para a nuvem (revisão 1).')});
   }else{
-   xhr('PATCH','/rest/v1/snapshots?store_id=eq.'+sb.store+'&rev=eq.'+snap.rev,{data:data,rev:snap.rev+1},function(e2){
+   xhr('PATCH','/rest/v1/snapshots?store_id=eq.'+sb.store+'&rev=eq.'+snap.rev,{data:data,rev:snap.rev+1},function(e2,rows){
+    /* Sem return=representation, PATCH sem linhas (conflito de revisao) volta 204 e parecia sucesso. */
+    if(!e2&&(!rows||!rows.length))e2=new Error('a nuvem foi alterada em outro aparelho');
     sbStatus(e2?('Conflito ou falha: '+e2.message+'. Nada foi apagado; baixe a nuvem ou gere backup e compare.')
                 :('Dados enviados para a nuvem (revisão '+(snap.rev+1)+').'));
-   });
+   },{'Prefer':'return=representation'});
   }
  });
 }
@@ -570,9 +585,9 @@ else if(a=='fin')fin();
 else if(a=='abrir'){C={id:Date.now(),t:Date.now(),fundo:pm($('#c_f').value),op:[]};sv('c',C);rAll();toast('Caixa aberto')}
 else if(a=='sup'||a=='san'){var x=pm($('#c_v').value);if(!(x>0))return toast('Informe o valor');C.op.push({k:a=='sup'?'s':'r',v:x,t:Date.now()});sv('c',C);rAll();toast(a=='sup'?'Suprimento registrado':'Sangria registrada')}
 else if(a=='fechar'){if(cart.length)return toast('Finalize ou limpe a venda atual');var f=$('#c_c').value;if(!f.replace(/\s/g,''))return toast('Informe o dinheiro contado');var m=sum(C),ct=pm(f),df=Math.round((ct-m.esp)*100)/100;H.push({a:C.t,f:Date.now(),fundo:C.fundo,n:m.n,total:m.total,pays:m.pays,sup:m.sup,san:m.san,esp:m.esp,cont:ct,dif:df});sv('h',H);C=null;sv('c',null);rAll();toast(df==0?'Caixa fechado sem diferença':'Caixa fechado · '+(df>0?'sobra ':'falta ')+R(Math.abs(df)))}
-else if(a=='copylink'){var e=$('#c_link');e.select();try{document.execCommand('copy');toast('Link do leitor copiado')}catch(x){toast('Selecione e copie o link do leitor')}}
+else if(a=='copylink'){var e=$('#c_link');e.select();var ok=false;try{ok=document.execCommand('copy')}catch(x){}toast(ok?'Link do leitor copiado':'Link selecionado: toque e segure para copiar')}
 else if(a=='saveurl'){var u=$('#c_url').value.replace(/\s/g,'').replace(/#.*$/,'');if(!/^https:\/\//.test(u))return toast('O endereço precisa começar com https://');cfg.url=u;sv('cfg',cfg);rA();toast('Endereço salvo')}
-else if(a=='newtopic'){cfg.topic=rnd();sv('cfg',cfg);lastReadId=0;startScanPoll();rA();toast('Novo código gerado: reabra o link no celular')}
+else if(a=='newtopic'){cfg.topic=rnd();sv('cfg',cfg);lastReadId=0;scanBaseline=true;startScanPoll();rA();toast('Novo código gerado: reabra o link no celular')}
 else if(a=='cols'){cfg.cols=+c;sv('cfg',cfg);rA()}
 else if(a=='auto'){cfg.auto=b.checked;sv('cfg',cfg)}
 else if(a=='ptest'){printTxt(rcpt({n:0,t:Date.now(),pay:'Teste',d:0,sb:12.9,tt:12.9,it:[{q:1,n:'Produto de teste',v:'',tot:12.9}]}));toast('Enviado ao RawBT')}
