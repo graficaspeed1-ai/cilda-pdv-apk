@@ -131,7 +131,7 @@ function fnd(a,f){for(var i=0;i<a.length;i++)if(f(a[i]))return a[i]}
 function up(el){while(el&&el.nodeType==1){if(el.getAttribute('data-a'))return el;el=el.parentNode}return null}
 function rnd(){var c='abcdefghijkmnpqrstuvwxyz23456789',o='cb';for(var i=0;i<18;i++)o+=c.charAt(Math.floor(Math.random()*c.length));return o}
 var P=ld('p2',D),S=ld('s',[]),C=ld('c',null),H=ld('h',[]),cfg=ld('cfg',{}),cart=[],cat='Todos',q='',pay='Pix',view='v',tm,lastScan='',conn='parado';
-if(!cfg.topic)cfg.topic=rnd();if(!cfg.url)cfg.url='https://cildabijueacessorios.netlify.app/leitor.html';if(!cfg.cols)cfg.cols=32;if(cfg.auto===undefined)cfg.auto=false;sv('cfg',cfg);
+if(!cfg.topic)cfg.topic=rnd();if(!cfg.url||cfg.url.indexOf('cildabijueacessorios.netlify.app')>-1)cfg.url='https://cilda-biju-pdv.pages.dev/leitor.html';if(!cfg.cols)cfg.cols=32;if(cfg.auto===undefined)cfg.auto=false;sv('cfg',cfg);
 function pf(c){return fnd(P,function(p){return p.c==c})}
 function pcode(p){return [p.c,p.barcode,p.ean,p.gtin,p.sku]}
 function pfCode(code){code=String(code).toLowerCase();return fnd(P,function(p){var a=pcode(p);for(var i=0;i<a.length;i++)if(a[i]&&String(a[i]).toLowerCase()==code)return true;return false})}
@@ -188,15 +188,21 @@ var scanTimer=null,scanBusy=false,lastReadId=0,scanBaseline=true;
 function stopScanPoll(){if(scanTimer){clearInterval(scanTimer);scanTimer=null}scanBusy=false;conn='parado';updConn()}
 function pollLeituras(){
  if(scanBusy||!sb.token)return;scanBusy=true;
- xhr('GET','/rest/v1/leituras?topic=eq.'+encodeURIComponent(cfg.topic)+'&id=gt.'+lastReadId+'&order=id.asc&select=id,code',null,function(err,rows){
+ xhr('GET','/rest/v1/leituras?topic=eq.'+encodeURIComponent(cfg.topic)+'&id=gt.'+lastReadId+'&order=id.asc&select=id,code,created_at',null,function(err,rows){
   scanBusy=false;
   if(err){conn='reconectando…';updConn();return}
   conn='conectado';updConn();
   if(scanBaseline){scanBaseline=false;
-   /* Leituras velhas (celular leu com tablet fechado/offline) nao entram na venda ao abrir. */
-   if(rows&&rows.length){var old=[];for(var oi=0;oi<rows.length;oi++){if(rows[oi]&&rows[oi].id>lastReadId)lastReadId=rows[oi].id;if(rows[oi])old.push(rows[oi].id)}
+   /* Leituras velhas (celular leu com tablet fechado/offline) nao entram na venda ao abrir;
+      leitura recente (ultimos 2 min) entra normal, para nao apagar o que acabou de ler. */
+   var recent=[];
+   if(rows&&rows.length){var old=[];for(var oi=0;oi<rows.length;oi++){var rw=rows[oi];if(!rw)continue;
+     var ts=rw.created_at?Date.parse(rw.created_at):0;
+     if(ts&&Date.now()-ts<120000)recent.push(rw);
+     else{if(rw.id>lastReadId)lastReadId=rw.id;old.push(rw.id)}}
     if(old.length)xhr('DELETE','/rest/v1/leituras?id=in.('+old.join(',')+')',null,function(){});}
-   return;}
+   rows=recent;
+   if(!rows.length)return;}
   if(!rows||!rows.length)return;
   var ids=[];
   for(var i=0;i<rows.length;i++){
@@ -320,7 +326,7 @@ function drawQr(link){
 
 function rA(){var link=cfg.url+'#'+cfg.topic;
 $('#ac').innerHTML='<section class="card"><h2>Leitor de código de barras</h2><p class="mut">Leitores USB (com adaptador OTG) ou Bluetooth em modo teclado funcionam sem instalar nada. Para o Bluetooth, pareie em Configurações &gt; Bluetooth. Na aba Vender, leia o código com a busca selecionada: o produto entra na venda.</p><input id="t_hid" placeholder="Toque aqui e leia um código para testar"><div class="r"><span class="mut">Última leitura</span><b id="ls">'+esc(lastScan||'-')+'</b></div></section>'+
-'<section class="card"><h2>Smartphone como leitor</h2><div class="r"><span class="mut">Conexão com o celular</span><b id="cn">'+conn+'</b></div><p class="mut">1. Coloque o arquivo <b>leitor.html</b> em um site com https (por exemplo, no seu site do Netlify) e confirme o endereço abaixo.<br>2. No celular, abra o link de baixo e permita a câmera.<br>3. Aponte para o código: ele entra na venda do tablet. O tablet precisa de internet.</p><input id="c_url" value="'+esc(cfg.url)+'" aria-label="Endereço da página do leitor"><div class="r"><button data-a="saveurl">Salvar endereço</button><button data-a="newtopic">Gerar novo código</button></div><div class="mut">Link para abrir no celular</div><input id="c_link" readonly value="'+esc(link)+'"><div class="r"><button data-a="copylink">Copiar link do leitor</button></div><div style="text-align:center;margin-top:10px"><canvas id="scanqr" width="200" height="200" style="background:#fff;border:1px solid #ddd;border-radius:8px" aria-label="QR code do link do leitor"></canvas><div class="mut">Ou aponte a câmera do celular para o QR code</div></div></section>'+
+'<section class="card"><h2>Smartphone como leitor</h2><div class="r"><span class="mut">Conexão com o celular</span><b id="cn">'+conn+'</b></div><p class="mut">1. Confira o endereço abaixo: é a página do leitor já publicada.<br>2. No celular, abra o link de baixo e permita a câmera.<br>3. Aponte para o código: ele entra na venda do tablet. O tablet precisa de internet.</p><input id="c_url" value="'+esc(cfg.url)+'" aria-label="Endereço da página do leitor"><div class="r"><button data-a="saveurl">Salvar endereço</button><button data-a="newtopic">Gerar novo código</button></div><div class="mut">Link para abrir no celular</div><input id="c_link" readonly value="'+esc(link)+'"><div class="r"><button data-a="copylink">Copiar link do leitor</button></div><div style="text-align:center;margin-top:10px"><canvas id="scanqr" width="200" height="200" style="background:#fff;border:1px solid #ddd;border-radius:8px" aria-label="QR code do link do leitor"></canvas><div class="mut">Ou aponte a câmera do celular para o QR code</div></div></section>'+
 '<section class="card"><h2>Impressora</h2><p class="mut">1. Instale o app <b>RawBT</b> na Play Store.<br>2. No RawBT, escolha e pareie a impressora (Bluetooth, USB ou rede).<br>3. Volte aqui, escolha a largura do papel e toque em Imprimir teste.</p><div class="r"><button data-a="cols" data-c="32" class="'+(cfg.cols==32?'on':'')+'">Papel 58 mm</button><button data-a="cols" data-c="48" class="'+(cfg.cols==48?'on':'')+'">Papel 80 mm</button></div><label class="r" style="justify-content:flex-start"><input type="checkbox" data-a="auto" style="width:22px;height:22px;margin:0 10px 0 0"'+(cfg.auto?' checked':'')+'>Imprimir o recibo ao finalizar a venda</label><div class="r"><button data-a="ptest">Imprimir teste</button><button data-a="plast">Imprimir última venda</button></div></section>'+
 syncCard()+'<section class="card"><h2>Backup manual</h2><p class="mut">Toque em Gerar backup, selecione o texto e copie. Para levar os dados a outro tablet, cole o texto lá e toque em Restaurar.</p><textarea id="bk" aria-label="Texto do backup"></textarea><div class="r"><button data-a="bkgen">Gerar backup</button><button data-a="bksel">Selecionar tudo</button><button data-a="bkrest">Restaurar</button></div></section>';
 drawQr(link);
