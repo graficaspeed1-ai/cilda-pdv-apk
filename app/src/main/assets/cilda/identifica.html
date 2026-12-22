@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CILDA Identifica Produtos</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f1f6;color:#281a35;font:16px Arial,sans-serif}header{background:#281a35;color:#fff;padding:14px;display:flex;align-items:center;justify-content:space-between}header b{font:bold 22px Georgia,serif}main{max-width:760px;margin:auto;padding:14px}.card{background:#fff;border:1px solid #e5dce8;border-radius:12px;padding:16px;margin-bottom:14px}h1{font:bold 22px Georgia,serif;margin:0 0 8px}h2{font:bold 18px Georgia,serif;margin:0 0 12px}.muted{color:#706779;font-size:14px;line-height:1.45}input,button{font:inherit;min-height:46px;border-radius:9px;padding:10px 12px}input{border:1px solid #d9d0df;width:100%;background:#fff;color:#281a35}button{border:0;background:#b03a6e;color:#fff;font-weight:bold}button:disabled{opacity:.55}.secondary{background:#eee8f1;color:#281a35;border:1px solid #ddd3e3}.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1;min-width:0}.field{margin-top:10px}.field label{display:block;font-size:13px;color:#706779;margin-bottom:4px}.status{padding:10px;background:#f2edf4;border-radius:8px;margin-top:10px;font-size:14px;line-height:1.45}.good{color:#167447}.bad{color:#a12d5f}.hidden{display:none}.actions{display:flex;gap:8px;margin-top:12px}.actions button{flex:1}.product{font-size:18px;font-weight:bold}.small{font-size:13px;color:#706779;margin-top:5px;line-height:1.45}
+*{box-sizing:border-box}body{margin:0;background:#f5f1f6;color:#281a35;font:16px Arial,sans-serif}header{background:#281a35;color:#fff;padding:14px;display:flex;align-items:center;justify-content:space-between}header b{font:bold 22px Georgia,serif}main{max-width:760px;margin:auto;padding:14px}.card{background:#fff;border:1px solid #e5dce8;border-radius:12px;padding:16px;margin-bottom:14px}h1{font:bold 22px Georgia,serif;margin:0 0 8px}h2{font:bold 18px Georgia,serif;margin:0 0 12px}.muted{color:#706779;font-size:14px;line-height:1.45}input,button{font:inherit;min-height:46px;border-radius:9px;padding:10px 12px}input{border:1px solid #d9d0df;width:100%;background:#fff;color:#281a35}button{border:0;background:#b03a6e;color:#fff;font-weight:bold}button:disabled{opacity:.55}.secondary{background:#eee8f1;color:#281a35;border:1px solid #ddd3e3}.row{display:flex;margin-top:10px}.row>*{flex:1;min-width:0}.row>*+*{margin-left:8px}.field{margin-top:10px}.field label{display:block;font-size:13px;color:#706779;margin-bottom:4px}.status{padding:10px;background:#f2edf4;border-radius:8px;margin-top:10px;font-size:14px;line-height:1.45}.good{color:#167447}.bad{color:#a12d5f}.hidden{display:none}.actions{display:flex;margin-top:12px}.actions button{flex:1}.actions>*+*{margin-left:8px}.product{font-size:18px;font-weight:bold}.small{font-size:13px;color:#706779;margin-top:5px;line-height:1.45}
 </style></head><body>
 <header><b>CILDA</b><span>IDENTIFICA PRODUTOS</span></header>
 <main>
@@ -41,15 +41,20 @@ function request(method,path,body,cb){
  function done(status,text){var data=null;try{data=text?JSON.parse(text):null}catch(e){}
   var detail=data&&(data.message||data.msg||data.error_description||data.error);
   cb(status>=200&&status<300?null:(detail||(status?('HTTP '+status):('sem conexão'+(text?' ('+text+')':'')))),data,{status:status,responseText:text||''});}
+ var answered=false;
+ function finish(st,tx){if(answered)return;answered=true;done(st,tx)}
+ setTimeout(function(){finish(0,'tempo esgotado')},30000);
  if(window.AndroidHttp&&window.AndroidHttp.request){
-  var id='h'+(++__httpSeq);__httpPending[id]=done;
+  var id='h'+(++__httpSeq);__httpPending[id]=finish;
   try{window.AndroidHttp.request(id,method,URL+path,JSON.stringify(headers),bodyText||'');return;}
   catch(e){delete __httpPending[id];}
  }
  var x=new XMLHttpRequest();x.open(method,URL+path,true);
  for(var k in headers)if(headers.hasOwnProperty(k))x.setRequestHeader(k,headers[k]);
- x.onreadystatechange=function(){if(x.readyState===4)done(x.status,x.responseText)};
- x.onerror=function(){done(0,'')};
+ try{x.timeout=25000}catch(e){}
+ x.onreadystatechange=function(){if(x.readyState===4)finish(x.status,x.responseText)};
+ x.onerror=function(){finish(0,'')};
+ x.ontimeout=function(){finish(0,'tempo esgotado')};
  x.send(bodyText);
 }
 function getToken(){

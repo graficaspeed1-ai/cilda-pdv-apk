@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Leitor Cilda Biju</title>
 <style>
-body{margin:0;font:16px system-ui,sans-serif;background:#F2F0F5;color:#2A1B3D}
+body{margin:0;font:16px Arial,Helvetica,sans-serif;background:#F2F0F5;color:#2A1B3D}
 main{max-width:520px;margin:0 auto;padding:16px}
 h1{font:600 22px Georgia,serif;margin:0 0 4px}
 .mut{color:#6F6579;font-size:14px}
-video{width:100%;border-radius:14px;background:#000;margin:12px 0;aspect-ratio:4/3;object-fit:cover}
+video{width:100%;height:300px;border-radius:14px;background:#000;margin:12px 0}
 #ult{font-size:22px;font-weight:700;min-height:30px}
 input,button{font:inherit;height:48px;border-radius:12px;border:1px solid #E4DFEA;padding:0 14px}
 input{width:100%;box-sizing:border-box;margin-bottom:8px}
@@ -44,19 +44,29 @@ function enviar(code){
   code=String(code).trim();if(!code||!topic)return;
   var agora=Date.now();if(code===lastCode&&agora-lastTime<2500)return;
   lastCode=code;lastTime=agora;
-  fetch(SB_URL+'/rest/v1/leituras',{
-    method:'POST',
-    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,
-             'Content-Type':'application/json','Prefer':'return=minimal'},
-    body:JSON.stringify({topic:topic,code:code})
-  }).then(function(r){
-    if(r.ok){ult.textContent=code;msg('Enviado ao tablet','ok');if(navigator.vibrate)navigator.vibrate(80);return}
-    return r.text().then(function(t){
-      var det='HTTP '+r.status;
-      try{var j=JSON.parse(t);if(j&&(j.message||j.hint))det+=': '+(j.message||j.hint)}catch(e){if(t)det+=': '+t.slice(0,120)}
-      msg('Falha ao enviar ('+det+'). Verifique a internet do celular.','err');
-    });
-  }).catch(function(e){msg('Falha ao enviar. Verifique a internet do celular.'+(e&&e.message?' ('+e.message+')':''),'err')});
+  var x=new XMLHttpRequest(),done=false;
+  function finish(ok,det){
+    if(done)return;done=true;
+    if(ok){ult.textContent=code;msg('Enviado ao tablet','ok');if(navigator.vibrate)navigator.vibrate(80);return}
+    msg('Falha ao enviar ('+det+'). Verifique a internet do celular.','err');
+  }
+  x.open('POST',SB_URL+'/rest/v1/leituras',true);
+  x.setRequestHeader('apikey',SB_KEY);
+  x.setRequestHeader('Authorization','Bearer '+SB_KEY);
+  x.setRequestHeader('Content-Type','application/json');
+  x.setRequestHeader('Prefer','return=minimal');
+  try{x.timeout=15000}catch(e){}
+  x.onreadystatechange=function(){
+    if(x.readyState!==4)return;
+    if(x.status>=200&&x.status<300)return finish(true);
+    var det='HTTP '+x.status,t=x.responseText||'';
+    try{var j=JSON.parse(t);if(j&&(j.message||j.hint))det+=': '+(j.message||j.hint)}catch(e){if(t)det+=': '+t.slice(0,120)}
+    finish(false,det);
+  };
+  x.onerror=function(){finish(false,'sem conexão')};
+  x.ontimeout=function(){finish(false,'tempo esgotado')};
+  setTimeout(function(){finish(false,'tempo esgotado')},20000);
+  x.send(JSON.stringify({topic:topic,code:code}));
 }
 document.getElementById('env').onclick=function(){var i=document.getElementById('man');enviar(i.value);i.value=''};
 function usarZXing(stream){
@@ -73,7 +83,7 @@ function usarZXing(stream){
 if(topic){
   navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?
   navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
-    vid.srcObject=stream;vid.play();
+    try{vid.srcObject=stream}catch(e){vid.src=(window.URL||window.webkitURL).createObjectURL(stream)}vid.play();
     if('BarcodeDetector' in window){
       var det=new BarcodeDetector({formats:['ean_13','ean_8','code_128','code_39','upc_a','upc_e','itf','qr_code']});
       msg('Aponte para o código de barras');
