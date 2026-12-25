@@ -71,8 +71,8 @@ import javax.net.ssl.X509TrustManager;
  */
 public class MainActivity extends Activity {
     private WebView webView;
-    private static final String HOME_URL = "https://cilda-biju-pdv.pages.dev/";
-    private static final String HOME_HOST = "cilda-biju-pdv.pages.dev";
+    private static final String HOME_URL = "https://cilda-biju-pdv-web.pages.dev/";
+    private static final String HOME_HOST = "cilda-biju-pdv-web.pages.dev";
     // Único destino permitido para a ponte HTTP nativa (Supabase do PDV).
     private static final String SUPABASE_HOST = "cxawkwfrvdvrnxpofadr.supabase.co";
     private static final int REQ_FILE = 1001;
