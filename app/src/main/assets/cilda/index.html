@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cilda Biju PDV</title>
+<style>
+*{-webkit-box-sizing:border-box;box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:#F2F0F5;color:#2A1B3D;font:15px sans-serif;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:22px;border:1px solid #E4DFEA;background:#fff;padding:0 20px;font-weight:normal}
+button:disabled{opacity:.5}
+button.on{background:#2A1B3D;color:#fff;border-color:#2A1B3D}
+input{height:44px;border:1px solid #E4DFEA;border-radius:12px;padding:0 14px;background:#fff;-webkit-user-select:text;user-select:text}
+header{display:flex;align-items:center;justify-content:space-between;height:84px;padding:0 24px;background:#fff;border-bottom:1px solid #E8E4EC}
+.logo{width:60px;height:60px;border-radius:12px;background:#1E1428;color:#D9A98F;display:flex;align-items:center;justify-content:center;font:15px Georgia,serif;letter-spacing:1px}
+nav{flex:1;align-self:stretch;display:flex;justify-content:center;align-items:flex-end}
+nav button{height:44px;margin:0 6px 14px;padding:0 20px}
+nav button.cur{height:50px;margin-bottom:-1px;border:0;border-bottom:3px solid #B03A6E;border-radius:0;background:transparent;color:#B03A6E;font-weight:bold;font-size:17px}
+#st{font-size:14px;color:#6F6579}#st b{color:#2A1B3D}
+.mut{color:#6F6579}
+main{flex:1;display:flex;padding:20px 24px 24px;min-height:0}
+section.l{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#q{height:52px;border-radius:26px;padding:0 22px;width:100%}
+#ch{display:flex;flex-wrap:wrap}#ch button{height:46px}
+#gr{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;overflow:auto}
+.pc{position:relative;width:18%;margin:0 1.9% 14px 0;height:132px;padding:14px;background:#fff;border:1px solid #E8E4EC;border-radius:12px;cursor:pointer}
+.pc b,.pc small{display:block}.pc b{font-size:15px;line-height:1.3}
+.pc small{font-size:11px;color:#6F6579;margin-top:3px}.pc .pk{color:#A12D5F;font-size:12px}
+.pr{position:absolute;left:14px;bottom:12px;font:bold 22px Georgia,serif}
+aside{width:370px;background:#fff;border:1px solid #E8E4EC;border-radius:16px;padding:16px;display:flex;flex-direction:column;overflow:auto}
+h2{margin:0;font:bold 22px Georgia,serif}
+.r{display:flex;justify-content:space-between;align-items:center}
+#ci{flex:1;min-height:80px;overflow:auto;border-bottom:1px solid #EFEAF2;padding-bottom:12px}.ct{text-align:center;line-height:1.5}
+.ci{padding:6px 0}.ci small{color:#6F6579}
+.qt{display:flex;align-items:center}.qt span{width:32px;text-align:center}
+.sq{width:40px;min-height:40px;height:40px;padding:0;border-radius:8px;border:0;background:#F0EDF4;font-size:18px}
+#dc{width:96px;text-align:right;background:#F0EDF4}
+.tot{font:bold 34px Georgia,serif;color:#A8742B}
+.g2{display:flex;flex-wrap:wrap}.g2 button{width:48%;height:54px;border-radius:12px;margin:0 4% 10px 0}.g2 button:nth-child(2n){margin-right:0}
+.fin{height:56px;margin-top:20px;border:0;border-radius:14px;background:#B03A6E;color:#fff;font-weight:bold;font-size:17px}.fin:disabled{background:#E9B3CB;opacity:1}
+#fn{height:72px;margin-top:16px;border-radius:16px;background:#A12D5F;font-size:20px;letter-spacing:.3px;-webkit-box-shadow:0 6px 18px rgba(161,45,95,.45);box-shadow:0 6px 18px rgba(161,45,95,.45)}
+#fn:disabled{background:#C94F83;color:#fff}
+.tools{display:flex;flex-wrap:wrap;width:100%}
+.tool{width:48.5%;margin:0 1.5% 16px 0;background:#fff;border:1px solid #E8E4EC;border-radius:16px;padding:22px 18px;text-align:left;height:auto}
+.tool b{display:block;font-size:20px;color:#A12D5F;margin-bottom:6px}
+.tool span{display:block;color:#6F6579;font-size:14px;line-height:1.45}
+@media (max-width:1000px){.tool{width:100%;margin-right:0}}
+.ov{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(42,27,61,.55);display:flex;align-items:center;justify-content:center}
+.dl{width:360px;background:#fff;border-radius:18px;padding:24px}
+.op{height:56px;line-height:56px;padding:0 16px;border-radius:12px;background:#F1EDF4;cursor:pointer;margin-top:12px}.op span{float:right;font-size:13px}
+#t{position:fixed;left:50%;bottom:24px;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:#2A1B3D;color:#fff;padding:14px 22px;border-radius:14px}
+main>*+*{margin-left:24px}
+section.l>*+*{margin-top:14px}
+#ch>*{margin:0 10px 10px 0}#ch{margin-bottom:-10px}
+aside>*+*{margin-top:12px}
+.r>*+*{margin-left:10px}
+@media (max-width:1000px){aside{width:300px}.pc{width:23%;margin-right:2%;height:112px}}
+@media (max-height:700px){header{height:68px}.logo{width:48px;height:48px}main{padding:12px 24px 16px}aside{padding:12px}aside>*+*{margin-top:8px}.tot{font-size:26px}.fin{height:50px;margin-top:10px}.g2 button{height:44px}h2{font-size:19px}}
+.pg{overflow:auto;flex-wrap:wrap;align-content:flex-start}
+.card{width:48.5%;margin:0 1.5% 16px 0;background:#fff;border:1px solid #E8E4EC;border-radius:16px;padding:18px}
+.card>*+*{margin-top:10px}.card p{margin:0;line-height:1.45;font-size:14px}
+.card input,.card textarea{width:100%}
+textarea{height:90px;border:1px solid #E4DFEA;border-radius:12px;padding:10px;font:12px monospace;-webkit-user-select:text;user-select:text}
+.card button.on{background:#2A1B3D}
+.ok{color:#1E7A4C}
+#gate{position:fixed;top:0;right:0;bottom:0;left:0;background:#F2F0F5;display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.gbox{width:380px;max-width:100%;background:#fff;border:1px solid #E8E4EC;border-radius:18px;padding:28px}
+.gbox>*+*{margin-top:12px}.gbox input{width:100%}
+.glogo{width:72px;height:72px;border-radius:14px;background:#1E1428;color:#D9A98F;display:flex;align-items:center;justify-content:center;font:17px Georgia,serif;letter-spacing:1px;margin:0 auto}
+#g_err{color:#A12D5F;font-size:14px;line-height:1.45;min-height:20px}
+#g_btn{width:100%}
+.guser{display:block;width:100%;min-height:56px;margin-top:10px;text-align:left;padding:10px 16px;border-radius:14px}
+.guser b{display:block;font-size:17px}
+.guser span{color:#6F6579;font-size:13px}
+.guser.on{background:#2A1B3D;color:#fff;border-color:#2A1B3D}
+.guser.on span{color:#D9CDE8}
+#st button{min-height:40px;margin-left:10px;padding:0 14px}
+@media (max-width:1000px){.card{width:100%;margin-right:0}}
+
+/* Redesenho visual 22/12/2026 (mesmo da web): so aparencia, cores da marca mantidas.
+   CSS compativel com Android 4.4.4: sem variaveis, sem grid, sem gap. */
+body{font-size:16px}
+header{border-bottom:3px solid #B03A6E}
+.logo{border-radius:14px}
+button{min-height:48px}
+nav button{min-height:48px;padding:10px 16px;border-radius:12px 12px 0 0;font-size:16px}
+nav button.cur{background:#F2F0F5}
+#st{font-size:15px}
+#q{min-height:52px;font-size:16px;border-width:2px;border-radius:14px}
+#ch button{min-height:48px;padding:10px 18px;font-size:15px;font-weight:500}
+.pc{border-radius:16px;padding:16px;-webkit-box-shadow:0 1px 3px rgba(43,32,64,.08);box-shadow:0 1px 3px rgba(43,32,64,.08)}
+.pc:active{border-color:#B03A6E;background:#F2F0F5}
+.pc b{font-size:16px}
+.pr{color:#B03A6E;font-size:22px}
+aside{border-radius:18px;-webkit-box-shadow:0 2px 10px rgba(43,32,64,.10);box-shadow:0 2px 10px rgba(43,32,64,.10)}
+.sq{width:44px;min-height:44px;height:44px;border-radius:10px;font-size:18px;font-weight:bold}
+.g2 button{min-height:52px}
+.fin{min-height:56px;font-size:17px;border-radius:14px;-webkit-box-shadow:0 2px 6px rgba(184,58,116,.35);box-shadow:0 2px 6px rgba(184,58,116,.35)}
+.fin:active{-webkit-box-shadow:none;box-shadow:none}
+input{font-size:16px}
+.card{border-radius:16px;-webkit-box-shadow:0 1px 3px rgba(43,32,64,.08);box-shadow:0 1px 3px rgba(43,32,64,.08)}
+.card input,.card textarea{font-size:16px}
+.tool{border-radius:16px;-webkit-box-shadow:0 1px 3px rgba(43,32,64,.08);box-shadow:0 1px 3px rgba(43,32,64,.08)}
+.tool:active{border-color:#B03A6E;background:#F2F0F5}
+.dl,.gbox{border-radius:20px;-webkit-box-shadow:0 2px 10px rgba(43,32,64,.10);box-shadow:0 2px 10px rgba(43,32,64,.10)}
+.gbox input{min-height:48px}
+#g_btn{min-height:56px;font-size:17px}
+#t{font-size:15px;border-radius:12px}
+@media (max-width:900px){nav button{padding:10px 12px;font-size:15px}}
+</style>
+</head>
+<body>
+<div id="gate"><div class="gbox">
+<div class="glogo">CILDA</div>
+<h2 style="text-align:center">Cilda Biju PDV</h2>
+<p class="mut" style="text-align:center;margin:0">Quem está vendendo?</p>
+<div id="g_users"></div>
+<input id="g_pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN" autocomplete="off">
+<div id="g_acct" hidden>
+<p class="mut" style="text-align:center;margin:0">Primeira vez neste aparelho: entre uma vez com a mesma conta da loja do PDV web. Depois ela fica salva e sincroniza ao abrir.</p>
+<input id="g_email" placeholder="E-mail" aria-label="E-mail" autocomplete="username">
+<input id="g_pass" type="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password">
+</div>
+<div id="g_err"></div>
+<button class="fin" id="g_btn" data-a="glogin" style="margin-top:0">Entrar</button>
+</div></div>
+<header id="hd" hidden><div class="logo" role="img" aria-label="Cilda Biju">CILDA</div><nav id="nv"></nav><div id="st"></div></header>
+<main id="v" hidden>
+<section class="l"><input id="q" placeholder="Leia o código de barras ou busque por nome ou código" aria-label="Buscar produto"><div id="ch"></div><div id="gr"></div></section>
+<aside>
+<div class="r"><h2>Venda atual</h2><button data-a="clear">Limpar</button></div>
+<div id="ci"></div>
+<label class="r" style="justify-content:flex-start"><input type="checkbox" id="at" style="width:22px;height:22px;margin:0 10px 0 0">Preço de atacado</label>
+<label class="r">Desconto (%)<input id="dc" type="number" min="0" max="100" value="0"></label>
+<div class="r mut"><span>Subtotal</span><span id="sb"></span></div>
+<div class="r"><span>Total</span><span class="tot" id="tt"></span></div>
+<div class="mut">Forma de pagamento</div><div class="g2" id="pg"></div><div id="oprow"></div><div id="cashrow" hidden><label class="r">Dinheiro recebido<input id="cash" inputmode="decimal" placeholder="Ex.: 20,00"></label><div class="r"><span>Troco</span><b id="change"></b></div></div>
+<button class="fin" id="fn" data-a="fin"></button>
+</aside>
+</main>
+<main id="ft" class="pg" hidden><div class="tools">
+<button class="tool" data-a="tool-print"><b>IMPRESSORA</b><span>Escolher e configurar a impressora do recibo.</span></button>
+<button class="tool" data-a="tool-scan"><b>LER CÓDIGO</b><span>Ler o código de barras e lançar o produto na venda.</span></button>
+<button class="tool" data-a="tool-camera"><b>CÂMERA</b><span>Usar a câmera do tablet para ler o código de barras.</span></button>
+<button class="tool" data-a="tool-identify"><b>IDENTIFICAR</b><span>Cadastrar e identificar produtos pelo código de barras.</span></button>
+</div></main>
+<main id="cx" class="pg" hidden></main>
+<main id="ac" class="pg" hidden></main>
+<div id="m"></div><div id="t" hidden></div>
+<script>
+var D=[
+{c:'PIR001',n:'Piranha de cabelo',k:'Cabelo',p:4,b:[3,10]},
+{c:'LAC001',n:'Laço de cetim',k:'Cabelo',p:8.9,v:[{n:'Rosa',s:3},{n:'Preto',s:15},{n:'Branco',s:7},{n:'Vermelho',s:11}]},
+{c:'SCR001',n:'Xuxinha de veludo',k:'Cabelo',p:7.5,b:[2,13]},
+{c:'PRE001',n:'Presilha bico de pato',k:'Cabelo',p:5,b:[3,12]},
+{c:'TIA001',n:'Tiara de pérolas',k:'Cabelo',p:16.9},
+{c:'PRG001',n:'Pregadeira de pérola',k:'Pregadeiras',p:14.9},
+{c:'PRG002',n:'Pregadeira de flor',k:'Pregadeiras',p:12.9},
+{c:'BRI001',n:'Brinco argola',k:'Brincos',p:19.9},
+{c:'BRI002',n:'Brinco de pérola',k:'Brincos',p:11.9,b:[2,20]},
+{c:'COL001',n:'Colar choker',k:'Colares',p:24.9},
+{c:'PUL001',n:'Pulseira elástica',k:'Pulseiras',p:6,b:[3,15]},
+{c:'ANE001',n:'Anel ajustável',k:'Anéis',p:12.9}];
+function $(s){return document.querySelector(s)}
+function R(n){var p=(Math.round(n*100)/100).toFixed(2).split('.');return 'R$ '+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+p[1]}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ld(k,d){try{return JSON.parse(localStorage.getItem('cb_'+k))||d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem('cb_'+k,JSON.stringify(v));if((k=='p2'||k=='s'||k=='c'||k=='h')&&typeof scheduleAutoSync=='function')scheduleAutoSync();return true}catch(e){toast('Falha ao salvar no aparelho (memória cheia?). Faça backup agora.');return false}}
+function fnd(a,f){for(var i=0;i<a.length;i++)if(f(a[i]))return a[i]}
+function up(el){while(el&&el.nodeType==1){if(el.getAttribute('data-a'))return el;el=el.parentNode}return null}
+function rnd(){var c='abcdefghijkmnpqrstuvwxyz23456789',o='cb';for(var i=0;i<18;i++)o+=c.charAt(Math.floor(Math.random()*c.length));return o}
+var P=ld('p2',D),S=ld('s',[]),C=ld('c',null),H=ld('h',[]),cfg=ld('cfg',{}),U=ld('u',[]),F=ld('fees',[]),opSel=0,curU=null,selU='adm',caixaOk=false,cart=[],cat='Todos',q='',pay='Pix',view='v',tm,lastScan='',conn='parado';
+/* Corrige categoria vinda do kit [qtd,preco] da web (chips 3,15 etc.) sem apagar produto. */
+P.forEach(function(p){if(Object.prototype.toString.call(p.k)=='[object Array]'){if(!p.b)p.b=p.k;var d=fnd(D,function(x){return x.c==p.c});p.k=d?d.k:'Geral'}if(typeof p.k!='string'||/^[\d.,\s]+$/.test(p.k))p.k='Geral'});
+if(!cfg.topic)cfg.topic=rnd();if(!cfg.url||cfg.url.indexOf('cildabijueacessorios.netlify.app')>-1)cfg.url='https://cilda-biju-pdv.pages.dev/leitor.html';if(!cfg.cols)cfg.cols=32;if(cfg.auto===undefined)cfg.auto=false;sv('cfg',cfg);
+function pf(c){return fnd(P,function(p){return p.c==c})}
+function pcode(p){return [p.c,p.barcode,p.ean,p.gtin,p.sku]}
+function pfCode(code){code=String(code).toLowerCase();return fnd(P,function(p){var a=pcode(p);for(var i=0;i<a.length;i++)if(a[i]&&String(a[i]).toLowerCase()==code)return true;return false})}
+function AT(){return $('#at').checked}
+function inCart(c,v){var i=fnd(cart,function(i){return i.c==c&&i.v==v});return i?i.q:0}
+function lt(i){var p=pf(i.c);if(!p)return 0;return AT()&&p.b?Math.floor(i.q/p.b[0])*p.b[1]+(i.q%p.b[0])*p.p:i.q*p.p}
+function calc(){var sb=0;cart.forEach(function(i){sb+=lt(i)});sb=Math.round(sb*100)/100;var d=Math.min(100,Math.max(0,parseFloat($('#dc').value)||0));return{sb:sb,d:d,tt:Math.round((sb-sb*d/100)*100)/100}}
+function today(s){return new Date(s.t).toDateString()==new Date().toDateString()}
+function toast(t){var e=$('#t');e.textContent=t;e.hidden=false;clearTimeout(tm);tm=setTimeout(function(){e.hidden=true},2600)}
+function pad(n){return ('0000'+n).slice(-4)}
+function z2(n){return ('0'+n).slice(-2)}
+function fh(t){var d=new Date(t);return z2(d.getDate())+'/'+z2(d.getMonth()+1)+' '+z2(d.getHours())+':'+z2(d.getMinutes())}
+function pm(s){s=String(s).replace(/^\s+|\s+$/g,'');if(s.indexOf(',')>-1)s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)||0}
+function rH(){var n=0,sum=0;S.forEach(function(s){if(today(s)){n++;sum+=s.tt}});$('#st').innerHTML='<b>'+esc(curU?curU.name:'Cilda')+'</b> · Caixa <b style="color:'+(C?'#1E7A4C':'#A12D5F')+'">'+(C?'aberto':'fechado')+'</b> · Hoje: <b>'+n+'</b> · <b>'+R(sum)+'</b><button data-a="trocar">Trocar vendedor</button>'}
+function rN(){$('#nv').innerHTML=[['v','Vender'],['cx','Caixa'],['ft','Ferramentas'],['ac','Conta']].map(function(t){return '<button data-a="tab" data-c="'+t[0]+'"'+(t[0]==view?' class="cur"':'')+'>'+t[1]+'</button>'}).join('')}
+function rK(){var cs=['Todos','Cabelo','Pregadeiras','Brincos','Colares','Pulseiras','Anéis'];P.forEach(function(p){if(cs.indexOf(p.k)<0)cs.push(p.k)});$('#ch').innerHTML=cs.map(function(c){return '<button data-a="cat" data-c="'+esc(c)+'"'+(c==cat?' class="on"':'')+'>'+esc(c)+'</button>'}).join('')}
+function rP(){$('#pg').innerHTML=['Pix','Débito','Crédito','Dinheiro'].map(function(m){return '<button data-a="pay" data-c="'+m+'"'+(m==pay?' class="on"':'')+'>'+m+'</button>'}).join('')}
+function flt(){return P.filter(function(p){return (cat=='Todos'||p.k==cat)&&(!q||(p.n+' '+p.c+' '+(p.barcode||'')+' '+(p.sku||'')).toLowerCase().indexOf(q)>-1)})}
+function rG(){$('#gr').innerHTML=flt().map(function(p){return '<div class="pc" role="button" data-a="pick" data-c="'+esc(p.c)+'"><b>'+esc(p.n)+'</b><small>'+esc(p.c)+'</small><small class="pk">'+(p.b?p.b[0]+' por '+R(p.b[1]):'')+'</small><span class="pr">'+R(p.p)+'</span></div>'}).join('')}
+function rC(){var cs=calc();$('#ci').innerHTML=cart.length?cart.map(function(i){var p=pf(i.c)||{n:'Produto removido'},a='data-c="'+esc(i.c)+'" data-v="'+esc(i.v)+'"';return '<div class="ci"><div class="r"><div><b>'+esc(p.n)+'</b> <small>'+esc(i.v)+'</small></div><span>'+R(lt(i))+'</span></div><div class="r" style="margin-top:8px"><div class="qt"><button class="sq" data-a="mn" '+a+' aria-label="Diminuir">-</button><span>'+i.q+'</span><button class="sq" data-a="pl" '+a+' aria-label="Aumentar">+</button></div><button data-a="rm" '+a+'>Remover</button></div></div>'}).join(''):'<p class="mut ct">Toque num produto ou leia o código para começar a venda.</p>';
+$('#sb').textContent=R(cs.sb);$('#tt').textContent=R(cs.tt);
+var _cr=$('#cashrow');if(_cr){_cr.hidden=pay!='Dinheiro';var _rv=pm(($('#cash')||{}).value||'');$('#change').textContent=_rv?(_rv>=cs.tt?R(_rv-cs.tt):'Faltam '+R(cs.tt-_rv)):''}
+var _op=$('#oprow');if(_op){if(pay=='Débito'||pay=='Crédito'){_op.innerHTML=F.length?'<label class="r">Operadora<select id="opsel">'+F.map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id==opSel?' selected':'')+'>'+esc(o.name)+'</option>'}).join('')+'</select></label>':'<p class="mut">Nenhuma operadora cadastrada. Cadastre no PDV web em Gestão &gt; Taxas e sincronize.</p>';var _os=$('#opsel');if(_os)_os.addEventListener('change',function(){opSel=_os.value;rC()})}else _op.innerHTML=''}var f=$('#fn');f.disabled=!cart.length||!C;f.textContent=!C?'Caixa fechado – abra na aba Caixa':cart.length?'Finalizar venda · '+R(cs.tt):'Adicione produtos para finalizar'}
+function add(c,v){if(!C)return caixaPrompt();var p=pf(c);if(p&&p.v&&v){var x=fnd(p.v,function(x){return x.n==v});if(x&&typeof x.s=='number'&&inCart(c,v)>=x.s)return toast('Estoque insuficiente: '+p.n+' '+v+' ('+x.s+')')}var i=fnd(cart,function(i){return i.c==c&&i.v==v});if(i)i.q++;else cart.push({c:c,v:v,q:1});rC()}
+function pick(c){if(!C)return caixaPrompt();var p=pf(c);if(!p)return toast('Produto não encontrado');if(!p.v)return add(c,'');$('#m').innerHTML='<div class="ov" data-a="x"><div class="dl" role="dialog" aria-label="Escolha a variação"><div class="r"><b>'+esc(p.n)+'</b><span class="mut">'+R(p.p)+'</span></div><div class="mut" style="margin-top:12px">Escolha a variação</div>'+p.v.map(function(x){return '<div class="op" role="button" data-a="opt" data-c="'+esc(p.c)+'" data-v="'+esc(x.n)+'"><b>'+esc(x.n)+'</b><span class="mut">'+Math.max(0,x.s-inCart(p.c,x.n))+' em estoque</span></div>'}).join('')+'<button data-a="x" style="width:100%;margin-top:12px">Cancelar</button></div></div>'}
+function fin(){if(!cart.length||!C)return;var cs=calc(),n=1,sale;if(pay=='Dinheiro'&&pm(($('#cash')||{}).value||'')<cs.tt)return toast('Informe o dinheiro recebido (maior ou igual ao total) para calcular o troco');var _op=fnd(F,function(o){return o.id==opSel})||F[0],_fee=0;if(_op&&(pay=='Débito'||pay=='Crédito'))_fee=Math.round(cs.tt*((pay=='Débito'?_op.deb:_op.c1)||0))/100;S.forEach(function(x){if(x.n>=n)n=x.n+1});
+sale={n:n,cx:C.id,t:Date.now(),by:curU?curU.name:'Administrador',pay:pay,op:(pay=='Débito'||pay=='Crédito')&&_op?_op.name:'',fee:_fee,at:AT(),d:cs.d,sb:cs.sb,tt:cs.tt,it:cart.map(function(i){var pp=pf(i.c);return {c:i.c,n:pp?pp.n:'Produto removido',v:i.v,q:i.q,tot:lt(i)}})};S.push(sale);
+cart.forEach(function(i){var p=pf(i.c);if(p&&p.v){var x=fnd(p.v,function(x){return x.n==i.v});if(x)x.s=Math.max(0,x.s-i.q)}});
+sv('s',S);sv('p2',P);cart=[];$('#dc').value=0;var _ce=$('#cash');if(_ce)_ce.value='';$('#at').checked=false;rAll();toast('Venda #'+pad(n)+' registrada');if(cfg.auto)printTxt(rcpt(sale))}
+/* ---------- Caixa ---------- */
+function sum(cx){var vs=S.filter(function(s){return s.cx==cx.id}),pays={'Pix':0,'Débito':0,'Crédito':0,'Dinheiro':0},t=0,sup=0,san=0;vs.forEach(function(s){pays[s.pay]+=s.tt;t+=s.tt});(cx.op||[]).forEach(function(o){if(o.k=='s')sup+=o.v;else san+=o.v});return{n:vs.length,total:t,pays:pays,sup:sup,san:san,esp:Math.round((cx.fundo+pays['Dinheiro']+sup-san)*100)/100}}
+function rX(){var l,row=function(a,b,x){return '<div class="r" style="'+(x||'')+'"><span>'+a+'</span><span>'+b+'</span></div>'};
+if(!C)l='<h2>Caixa fechado</h2><p class="mut">Informe o troco inicial (dinheiro na gaveta) para abrir o caixa e liberar as vendas.</p><input id="c_f" inputmode="decimal" placeholder="Valor inicial na gaveta (R$)"><button class="on" data-a="abrir">Abrir caixa</button>';
+else{var m=sum(C);l='<h2>Caixa aberto</h2><p class="mut">Desde '+fh(C.t)+(C.by?' · aberto por '+esc(C.by):'')+'</p>'+row('Troco inicial',R(C.fundo))+row('Vendas ('+m.n+')',R(m.total))+Object.keys(m.pays).map(function(k){return row('· '+k,R(m.pays[k]),'color:#6F6579')}).join('')+row('Suprimentos',R(m.sup))+row('Sangrias','- '+R(m.san))+row('<b>Dinheiro esperado na gaveta</b>','<b>'+R(m.esp)+'</b>')+'<div class="r"><input id="c_v" placeholder="Valor (R$)" style="flex:1;min-width:0"><button data-a="sup">Suprimento</button><button data-a="san">Sangria</button></div><h2 style="margin-top:12px">Fechar caixa</h2><input id="c_c" placeholder="Dinheiro contado na gaveta (R$)"><button class="fin" style="margin-top:10px" data-a="fechar">Fechar caixa</button>'}
+$('#cx').innerHTML='<section class="card">'+l+'</section><section class="card"><h2>Últimos fechamentos</h2>'+(H.length?H.slice(-10).reverse().map(function(h){return '<div class="r"><span>'+fh(h.a)+' → '+fh(h.f)+'<small style="display:block;color:#6F6579">'+h.n+' vendas · '+R(h.total)+' · início '+R(h.fundo||0)+(h.by?' · '+esc(h.by):'')+'</small></span><span style="text-align:right">'+R(h.cont)+'<small style="display:block;color:#6F6579">'+(h.dif==0?'Sem diferença':(h.dif>0?'Sobra ':'Falta ')+R(Math.abs(h.dif)))+'</small></span></div>'}).join(''):'<p class="mut">Nenhum fechamento ainda.</p>')+'</section>'}
+/* ---------- Impressora (RawBT) ---------- */
+function na(s){var m={'á':'a','à':'a','â':'a','ã':'a','ä':'a','é':'e','è':'e','ê':'e','ë':'e','í':'i','ì':'i','î':'i','ï':'i','ó':'o','ò':'o','ô':'o','õ':'o','ö':'o','ú':'u','ù':'u','û':'u','ü':'u','ç':'c','Á':'A','À':'A','Â':'A','Ã':'A','É':'E','Ê':'E','Í':'I','Ó':'O','Ô':'O','Õ':'O','Ú':'U','Ç':'C','·':'-'};return String(s).replace(/[^\x00-\x7F]/g,function(c){return m[c]||'?'})}
+function sp(n){return new Array(Math.max(0,n)+1).join(' ')}
+function rcpt(s){var W=cfg.cols,L=[],line=new Array(W+1).join('-');
+function ctr(t){t=na(t);return sp(Math.floor((W-t.length)/2))+t}
+function lr(a,b){a=na(a);b=na(b);if(a.length+b.length+1>W)a=a.slice(0,W-b.length-1);return a+sp(W-a.length-b.length)+b}
+L.push(ctr('CILDA BIJU'));L.push(ctr(fh(s.t)));L.push(ctr('Venda #'+pad(s.n)));L.push(line);
+s.it.forEach(function(i){L.push(lr(i.q+'x '+i.n+(i.v?' '+i.v:''),R(i.tot)))});
+L.push(line);L.push(lr('Subtotal',R(s.sb)));if(s.d)L.push(lr('Desconto '+s.d+'%','-'+R(s.sb-s.tt)));
+L.push(lr('TOTAL',R(s.tt)));L.push(lr('Pagamento',s.pay));if(s.by)L.push(lr('Vendedor',s.by));L.push(line);L.push(ctr('Obrigado pela preferencia!'));L.push('');L.push('');L.push('');return L.join('\n')}
+function printTxt(t){try{var f=document.createElement('iframe');f.style.display='none';f.src='rawbt:base64,'+btoa(t);document.body.appendChild(f);setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f)},3000)}catch(e){toast('Não foi possível enviar para a impressora')}}
+/* ---------- Leitor: HID (USB/Bluetooth) e smartphone ---------- */
+function showScan(c){lastScan=c;var e=$('#ls');if(e)e.textContent=c}
+function onScan(code,src){if(!$('#gate').hidden)return;showScan(code+' ('+src+')');if(view=='ac')return;if(view!='v')return toast('Volte à aba Vender para ler códigos');
+var x=pfCode(code);if(!x)return toast('Código não encontrado: '+code+' — cadastre/vincule no Identifica Produtos');pick(x.c)}
+function updConn(){var e=$('#cn');if(e){e.textContent=conn;e.className=conn=='conectado'?'ok':''}}
+/* Celular como leitor via Supabase (antes ntfy.sh/EventSource, que falhou):
+   o leitor.html insere em public.leituras; aqui, logado, consultamos a cada
+   ~2s pelo xhrT (ponte nativa no APK), processamos e apagamos as leituras. */
+var scanTimer=null,scanBusy=false,lastReadId=0,scanBaseline=true;
+function stopScanPoll(){if(scanTimer){clearInterval(scanTimer);scanTimer=null}scanBusy=false;conn='parado';updConn()}
+function pollLeituras(){
+ if(scanBusy||!sb.token)return;scanBusy=true;
+ xhr('GET','/rest/v1/leituras?topic=eq.'+encodeURIComponent(cfg.topic)+'&id=gt.'+lastReadId+'&order=id.asc&select=id,code,created_at',null,function(err,rows){
+  scanBusy=false;
+  if(err){conn='reconectando…';updConn();return}
+  conn='conectado';updConn();
+  if(scanBaseline){scanBaseline=false;
+   /* Leituras velhas (celular leu com tablet fechado/offline) nao entram na venda ao abrir;
+      leitura recente (ultimos 2 min) entra normal, para nao apagar o que acabou de ler. */
+   var recent=[];
+   if(rows&&rows.length){var old=[];for(var oi=0;oi<rows.length;oi++){var rw=rows[oi];if(!rw)continue;
+     var ts=rw.created_at?Date.parse(rw.created_at):0;
+     if(ts&&Date.now()-ts<120000)recent.push(rw);
+     else{if(rw.id>lastReadId)lastReadId=rw.id;old.push(rw.id)}}
+    if(old.length)xhr('DELETE','/rest/v1/leituras?id=in.('+old.join(',')+')',null,function(){});}
+   rows=recent;
+   if(!rows.length)return;}
+  if(!rows||!rows.length)return;
+  var ids=[];
+  for(var i=0;i<rows.length;i++){
+   var r=rows[i];if(!r||!(r.id>lastReadId))continue;
+   lastReadId=r.id;ids.push(r.id);
+   var code=String(r.code||'').replace(/^\s+|\s+$/g,'');
+   if(code)onScan(code,'celular');
+  }
+  if(ids.length)xhr('DELETE','/rest/v1/leituras?id=in.('+ids.join(',')+')',null,function(){});
+ });
+}
+function startScanPoll(){
+ stopScanPoll();
+ if(!sb.token){conn='parado';updConn();return}
+ conn='conectando…';updConn();
+ pollLeituras();
+ scanTimer=setInterval(pollLeituras,2000);
+}
+/* ---------- Conta ---------- */
+
+function sellersCard(){
+ var rows=U.map(function(u){return '<div class="r"><span><b>'+esc(u.name)+'</b> <small class="mut">Vendedor'+(u.pinHash?'':' · sem PIN neste tablet: remova e recadastre aqui com PIN')+'</small></span><button data-a="udel" data-c="'+esc(u.id)+'">Remover</button></div>'}).join('');
+ return '<section class="card"><h2>Vendedores deste tablet</h2>'+
+ '<p class="mut">Cada vendedor entra escolhendo o nome dele na tela inicial e digitando o PIN dele. A venda fica registrada com o nome de quem vendeu. O Administrador entra com o PIN de entrada de sempre.</p>'+
+ '<div class="r"><span><b>Administrador</b> <small class="mut">Administrador</small></span></div>'+rows+
+ '<input id="u_name" placeholder="Nome do vendedor" aria-label="Nome do vendedor">'+
+ '<input id="u_pin" type="password" inputmode="numeric" placeholder="PIN do vendedor (4 a 8 números)" aria-label="PIN do vendedor">'+
+ '<div class="r"><button class="on" data-a="uadd">Cadastrar vendedor</button></div></section>';
+}
+function syncCard(){
+ return '<section class="card"><h2>Sincronização na nuvem (Supabase)</h2>'+
+ '<p class="mut">Automática ao abrir e ao vender, usando a conta da loja salva (a mesma do PDV web). Se os dois lados mudarem, nada é apagado: ela para e pede conferência manual abaixo. O primeiro envio continua devendo ser do aparelho com os dados reais.</p>'+
+ '<div class="r"><span class="mut">Estado</span><b id="sb_st">'+esc(sb.token?('Conectado: '+sb.email):'Desconectado')+'</b></div>'+
+ '<input id="sb_email" placeholder="E-mail do PDV" value="'+esc(sb.email)+'" aria-label="E-mail">'+
+ '<input id="sb_pass" type="password" placeholder="Senha" aria-label="Senha">'+
+ '<div class="r"><button class="on" data-a="sblogin">Entrar</button></div>'+
+  '<div class="r"><button data-a="logout">Sair da conta</button></div>'+
+ '<div class="r"><button data-a="sbpush">Enviar este aparelho → nuvem</button><button data-a="sbpull">Baixar nuvem → este aparelho</button></div>'+
+ '<input id="new_pin" type="password" inputmode="numeric" placeholder="Novo PIN (4 a 8 números)" aria-label="Novo PIN">'+
+ '<div class="r"><button data-a="setpin">Trocar PIN de entrada</button></div>'+
+ '<p class="mut">Identifica Produtos: <a href="identifica.html">abrir cadastro por código de barras</a> (usa a mesma conta/loja).</p></section>';
+}
+
+/* QR code do link do leitor, gerado no aparelho (sem internet/CDN: o codigo nao vaza).
+   Modo byte, correcao M, versoes 1-6. ES5 para WebView antigo. */
+function qrMatrix(text){
+ var CAP=[null,[16,10,1],[28,16,1],[44,26,1],[64,18,2],[86,24,2],[108,16,4]];
+ var ALN=[null,[],[6,18],[6,22],[6,26],[6,30],[6,34]];
+ var bytes=[],utf=unescape(encodeURIComponent(text)),i,j;
+ for(i=0;i<utf.length;i++)bytes.push(utf.charCodeAt(i));
+ var ver=0;for(i=1;i<=6;i++)if(bytes.length+2<=CAP[i][0]){ver=i;break}
+ if(!ver)return null;
+ var ndata=CAP[ver][0],nec=CAP[ver][1],nblk=CAP[ver][2],per=ndata/nblk;
+ var bits=[];function put(val,len){for(var k=len-1;k>=0;k--)bits.push((val>>>k)&1)}
+ put(4,4);put(bytes.length,8);for(i=0;i<bytes.length;i++)put(bytes[i],8);
+ put(0,Math.min(4,ndata*8-bits.length));
+ while(bits.length%8)bits.push(0);
+ var data=[];for(i=0;i<bits.length;i+=8){var b=0;for(j=0;j<8;j++)b=(b<<1)|bits[i+j];data.push(b)}
+ for(i=0;data.length<ndata;i++)data.push(i%2?0x11:0xEC);
+ var EXP=[],LOG=[];for(i=0;i<512;i++)EXP.push(0);for(i=0;i<256;i++)LOG.push(0);
+ var x=1;for(i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&0x100)x^=0x11D}
+ for(i=255;i<512;i++)EXP[i]=EXP[i-255];
+ function gmul(a,b){return a&&b?EXP[LOG[a]+LOG[b]]:0}
+ var gen=[1];
+ for(i=0;i<nec;i++){var ng=[];for(j=0;j<=gen.length;j++)ng.push(0);
+  for(j=0;j<gen.length;j++){ng[j]^=gmul(gen[j],EXP[i]);ng[j+1]^=gen[j]}gen=ng}
+ var blocks=[],ecs=[],bb;
+ for(bb=0;bb<nblk;bb++){
+  var blk=data.slice(bb*per,(bb+1)*per);blocks.push(blk);
+  var rem=[];for(i=0;i<nec;i++)rem.push(0);
+  for(i=0;i<blk.length;i++){var f=blk[i]^rem.shift();rem.push(0);
+   for(j=0;j<nec;j++)rem[j]^=gmul(gen[nec-1-j],f)}
+  ecs.push(rem);
+ }
+ var code=[];
+ for(i=0;i<per;i++)for(bb=0;bb<nblk;bb++)code.push(blocks[bb][i]);
+ for(i=0;i<nec;i++)for(bb=0;bb<nblk;bb++)code.push(ecs[bb][i]);
+ var all=[];for(i=0;i<code.length;i++)for(j=7;j>=0;j--)all.push((code[i]>>>j)&1);
+ if(ver>1)for(i=0;i<7;i++)all.push(0);
+ var n=17+4*ver,m=[],fn=[],r,c;
+ for(r=0;r<n;r++){m.push([]);fn.push([]);for(c=0;c<n;c++){m[r].push(0);fn[r].push(false)}}
+ function set(r,c,v){if(r>=0&&r<n&&c>=0&&c<n){m[r][c]=v;fn[r][c]=true}}
+ function finder(r0,c0){for(var r=-1;r<8;r++)for(var c=-1;c<8;c++){
+  var d=Math.max(Math.abs(r-3),Math.abs(c-3));set(r0+r,c0+c,d!==2&&d!==4?1:0)}}
+ finder(0,0);finder(0,n-7);finder(n-7,0);
+ for(i=8;i<n-8;i++){set(6,i,i%2?0:1);set(i,6,i%2?0:1)}
+ for(i=0;i<ALN[ver].length;i++)for(j=0;j<ALN[ver].length;j++){
+  r=ALN[ver][i];c=ALN[ver][j];if(fn[r][c])continue;
+  for(var dr=-2;dr<=2;dr++)for(var dc=-2;dc<=2;dc++)
+   set(r+dr,c+dc,Math.max(Math.abs(dr),Math.abs(dc))!==1?1:0);
+ }
+ for(i=0;i<9;i++)if(i!==6){fn[8][i]=true;fn[i][8]=true}
+ for(i=0;i<8;i++){fn[8][n-1-i]=true;fn[n-1-i][8]=true}
+ set(n-8,8,1);
+ var bi=0,up=true;
+ for(c=n-1;c>0;c-=2){
+  if(c===6)c=5;
+  for(var k=0;k<n;k++){
+   r=up?n-1-k:k;
+   for(var dc2=0;dc2<2;dc2++){
+    var col=c-dc2;if(fn[r][col])continue;
+    var bit=bi<all.length?all[bi++]:0;
+    if((r+col)%2===0)bit^=1;
+    m[r][col]=bit;
+   }
+  }
+  up=!up;
+ }
+ var rem2=0;
+ for(i=0;i<10;i++)rem2=(rem2<<1)^(((rem2>>>9)&1)?0x537:0);
+ var fmt=((0<<10)|rem2)^0x5412;
+ function fbit(i){return (fmt>>>(14-i))&1}
+ for(i=0;i<6;i++)m[8][i]=fbit(i);
+ m[8][7]=fbit(6);m[8][8]=fbit(7);m[7][8]=fbit(8);
+ for(i=9;i<15;i++)m[14-i][8]=fbit(i);
+ for(i=0;i<8;i++)m[n-1-i][8]=fbit(i);
+ for(i=8;i<15;i++)m[8][n-15+i]=fbit(i);
+ m[n-8][8]=1;
+ return m;
+}
+function drawQr(link){
+ var cv=$('#scanqr');if(!cv||!cv.getContext)return;
+ var m=qrMatrix(link);if(!m){var c2=cv.getContext('2d');c2.fillStyle='#A12D5F';c2.font='14px sans-serif';c2.fillText('Link longo demais',10,90);c2.fillText('para o QR code.',10,112);return;}
+ var n=m.length,quiet=4,scale=Math.max(3,Math.floor(216/(n+quiet*2))),size=(n+quiet*2)*scale;
+ cv.width=size;cv.height=size;cv.style.width=size+'px';cv.style.height=size+'px';
+ var ctx=cv.getContext('2d');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);
+ ctx.fillStyle='#000';
+ for(var r=0;r<n;r++)for(var c=0;c<n;c++)
+  if(m[r][c])ctx.fillRect((c+quiet)*scale,(r+quiet)*scale,scale,scale);
+}
+
+function rA(){var link=cfg.url+'#'+cfg.topic;
+$('#ac').innerHTML='<section class="card"><h2>Leitor de código de barras</h2><p class="mut">Leitores USB (com adaptador OTG) ou Bluetooth em modo teclado funcionam sem instalar nada. Para o Bluetooth, pareie em Configurações &gt; Bluetooth. Na aba Vender, leia o código com a busca selecionada: o produto entra na venda.</p><input id="t_hid" placeholder="Toque aqui e leia um código para testar"><div class="r"><span class="mut">Última leitura</span><b id="ls">'+esc(lastScan||'-')+'</b></div></section>'+
+'<section class="card"><h2>Smartphone como leitor</h2><div class="r"><span class="mut">Conexão com o celular</span><b id="cn">'+conn+'</b></div><p class="mut">1. Confira o endereço abaixo: é a página do leitor já publicada.<br>2. No celular, abra o link de baixo e permita a câmera.<br>3. Aponte para o código: ele entra na venda do tablet. O tablet precisa de internet.</p><input id="c_url" value="'+esc(cfg.url)+'" aria-label="Endereço da página do leitor"><div class="r"><button data-a="saveurl">Salvar endereço</button><button data-a="newtopic">Gerar novo código</button></div><div class="mut">Link para abrir no celular</div><input id="c_link" readonly value="'+esc(link)+'"><div class="r"><button data-a="copylink">Copiar link do leitor</button></div><div style="text-align:center;margin-top:10px"><canvas id="scanqr" width="200" height="200" style="background:#fff;border:1px solid #ddd;border-radius:8px" aria-label="QR code do link do leitor"></canvas><div class="mut">Ou aponte a câmera do celular para o QR code</div></div></section>'+
+'<section class="card"><h2>Impressora</h2><p class="mut">1. Instale o app <b>RawBT</b> na Play Store.<br>2. No RawBT, escolha e pareie a impressora (Bluetooth, USB ou rede).<br>3. Volte aqui, escolha a largura do papel e toque em Imprimir teste.</p><div class="r"><button data-a="cols" data-c="32" class="'+(cfg.cols==32?'on':'')+'">Papel 58 mm</button><button data-a="cols" data-c="48" class="'+(cfg.cols==48?'on':'')+'">Papel 80 mm</button></div><label class="r" style="justify-content:flex-start"><input type="checkbox" data-a="auto" style="width:22px;height:22px;margin:0 10px 0 0"'+(cfg.auto?' checked':'')+'>Imprimir o recibo ao finalizar a venda</label><div class="r"><button data-a="ptest">Imprimir teste</button><button data-a="plast">Imprimir última venda</button></div></section>'+
+(curU&&curU.role=='admin'?sellersCard()+syncCard()+'<section class="card"><h2>Backup manual</h2>':'<section class="card"><h2>Vendedor</h2><p class="mut">Você entrou como <b>'+esc(curU?curU.name:'')+'</b>. Para trocar, toque em Trocar vendedor no topo. Cadastro de vendedores, sincronização e backup ficam com o Administrador.</p></section><section class="card" hidden><h2>Backup manual</h2>')+''+'<p class="mut">Toque em Gerar backup, selecione o texto e copie. Para levar os dados a outro tablet, cole o texto lá e toque em Restaurar.</p><textarea id="bk" aria-label="Texto do backup"></textarea><div class="r"><button data-a="bkgen">Gerar backup</button><button data-a="bksel">Selecionar tudo</button><button data-a="bkrest">Restaurar</button></div></section>';
+drawQr(link);
+var t=$('#t_hid');t.addEventListener('keydown',function(e){if(e.keyCode==13){showScan(t.value+' (leitor)');t.value=''}})}
+
+/* ---------- Backup validado + Sincronização Supabase (manual e segura) ---------- */
+function isArr(x){return Object.prototype.toString.call(x)=='[object Array]'}
+function validBackup(o){
+ if(!o||o.v!==1)throw new Error('versão não reconhecida');
+ if(!isArr(o.p)||!isArr(o.s)||!isArr(o.h))throw new Error('faltam produtos/vendas/fechamentos');
+ if(o.c!==null&&o.c!==undefined&&typeof o.c!='object')throw new Error('caixa inválido');
+ o.p.forEach(function(p){if(!p||!p.c||!p.n||typeof p.p!='number')throw new Error('produto inválido no backup')});
+ o.s.forEach(function(x){if(!x||typeof x.tt!='number'||!isArr(x.it))throw new Error('venda inválida no backup')});
+ return o;
+}
+function backupObj(){return{v:1,p:P,s:S,c:C,h:H,fees:F,users:U.map(function(u){return{id:u.id,name:u.name,role:'vendedor'}}),cfg:{cols:cfg.cols,auto:cfg.auto,url:cfg.url}}}
+function applyBackup(o){
+ validBackup(o);
+ try{localStorage.setItem('cb_pre_restore',JSON.stringify(backupObj()))}catch(e){}
+ P=o.p;S=o.s;C=o.c||null;H=o.h;
+ P.forEach(function(p){if(Object.prototype.toString.call(p.k)=='[object Array]'){if(!p.b)p.b=p.k;var d=fnd(D,function(x){return x.c==p.c});p.k=d?d.k:'Geral'}if(typeof p.k!='string'||/^[\d.,\s]+$/.test(p.k))p.k='Geral'});
+ if(o.fees)F=o.fees;
+ if(o.users&&o.users.length){var _local=U.slice();U=o.users.filter(function(u){return u&&u.name&&String(u.name).toLowerCase()!='administrador'}).map(function(u){var ex=fnd(_local,function(z){return z.id==u.id||z.name.toLowerCase()==String(u.name).toLowerCase()});return{id:ex?ex.id:u.id,name:u.name,pinHash:ex?ex.pinHash:undefined}})}
+ if(o.cfg){cfg.cols=o.cfg.cols||cfg.cols;cfg.auto=!!o.cfg.auto;cfg.url=o.cfg.url||cfg.url}
+ sv('p2',P);sv('s',S);sv('c',C);sv('h',H);sv('fees',F);sv('u',U);sv('cfg',cfg);cart=[];rAll();
+}
+var SB_URL='https://cxawkwfrvdvrnxpofadr.supabase.co';
+var SB_KEY_PADRAO='sb_publishable_WPXzMqXQ08r3pH3ttfeBHA_m1WvCGvT'; /* mesma chave pública do identifica.html */
+var sb={token:null,store:null,rev:null,email:''};
+function sbKey(){return SB_KEY_PADRAO} /* chave fixa, igual ao projeto anterior (identifica.html) */
+function xhr(method,path,body,cb,extra){xhrT(method,path,body,sb.token,cb,extra)}
+/* No APK (tablet Android antigo), o WebView não fecha HTTPS/TLS com o Supabase:
+   a chamada sai pela ponte nativa AndroidHttp (TLS 1.2 forçado no Java).
+   Na web, sem ponte, segue o XMLHttpRequest de sempre. */
+var __httpSeq=0,__httpPending={};
+window.__androidHttpCb=function(id,status,text){var cb=__httpPending[id];if(!cb)return;delete __httpPending[id];cb(status,text||'')};
+function xhrT(method,path,body,token,cb,extra){
+ var headers={'apikey':sbKey(),'Content-Type':'application/json'};
+ if(extra)for(var hk in extra)headers[hk]=extra[hk];
+ if(token)headers['Authorization']='Bearer '+token;
+ var bodyText=body?JSON.stringify(body):null;
+ function done(status,text){
+  if(!status){var e0=new Error('sem conexão');e0.status=0;e0.detail=text||'';return cb(e0)}
+  var j=null;try{j=JSON.parse(text)}catch(e){}
+  if(status>=200&&status<300)cb(null,j);
+  else{var e1=new Error((j&&(j.message||j.msg||j.error_description))||('HTTP '+status));e1.status=status;e1.code=(j&&j.error_code)||'';cb(e1,j)}
+ }
+ if(window.AndroidHttp&&window.AndroidHttp.request){
+  var id='h'+(++__httpSeq),answered=false;
+  __httpPending[id]=function(st,tx){if(answered)return;answered=true;done(st,tx)};
+  setTimeout(function(){if(!answered){answered=true;delete __httpPending[id];done(0,'tempo esgotado')}},25000);
+  try{window.AndroidHttp.request(id,method,SB_URL+path,JSON.stringify(headers),bodyText||'');return;}
+  catch(e){delete __httpPending[id];}
+ }
+ var x=new XMLHttpRequest(),xDone=false;
+ function xFinish(st,tx){if(xDone)return;xDone=true;done(st,tx)}
+ x.open(method,SB_URL+path,true);
+ for(var k in headers)x.setRequestHeader(k,headers[k]);
+ try{x.timeout=25000}catch(e){}
+ x.onreadystatechange=function(){if(x.readyState==4)xFinish(x.status,x.responseText)};
+ x.onerror=function(){xFinish(0,'')};
+ x.ontimeout=function(){xFinish(0,'tempo esgotado')};
+ setTimeout(function(){xFinish(0,'tempo esgotado')},30000);
+ x.send(bodyText);
+}
+function sbStatus(t){var e=$('#sb_st');if(e)e.textContent=t}
+
+
+/* PIN local de entrada, igual ao login inicial do PDV web (Administrador + PIN).
+   Guardado so como hash SHA-256 com salt (s2$...), nunca em texto. ES5. */
+function sha256Hex(txt){
+ var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+ var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+ function rr(x,n){return (x>>>n)|(x<<(32-n))}
+ var utf=unescape(encodeURIComponent(String(txt))),bytes=[],i,t,b;
+ for(i=0;i<utf.length;i++)bytes.push(utf.charCodeAt(i)&255);
+ var bitLen=bytes.length*8;bytes.push(128);
+ while(bytes.length%64!==56)bytes.push(0);
+ for(i=7;i>=0;i--)bytes.push(Math.floor(bitLen/Math.pow(2,i*8))&255);
+ var w=[];for(i=0;i<64;i++)w.push(0);
+ for(b=0;b<bytes.length;b+=64){
+  for(t=0;t<16;t++)w[t]=((bytes[b+t*4]<<24)|(bytes[b+t*4+1]<<16)|(bytes[b+t*4+2]<<8)|bytes[b+t*4+3])>>>0;
+  for(t=16;t<64;t++){var s0=rr(w[t-15],7)^rr(w[t-15],18)^(w[t-15]>>>3),s1=rr(w[t-2],17)^rr(w[t-2],19)^(w[t-2]>>>10);w[t]=(w[t-16]+s0+w[t-7]+s1)>>>0}
+  var a=H[0],bb=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+  for(t=0;t<64;t++){var S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[t]+w[t])>>>0,S0=rr(a,2)^rr(a,13)^rr(a,22),mj=(a&bb)^(a&c)^(bb&c),t2=(S0+mj)>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=bb;bb=a;a=(t1+t2)>>>0}
+  H=[(H[0]+a)>>>0,(H[1]+bb)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+ }
+ var out='';for(i=0;i<8;i++)out+=('00000000'+H[i].toString(16)).slice(-8);return out;
+}
+var PIN_HASH_INICIAL='s2$cilda-tablet-v1$7bcc5f7e19c58a7e01926593358ad688dced862abde57231f3032752124338bc';
+function pinHash(){return cfg.pinHash||PIN_HASH_INICIAL}
+function pinConfere(v){var g=String(pinHash()).split('$');return g.length==3&&sha256Hex(g[1]+':'+String(v))==g[2]}
+function pinDefinir(v){var salt='',i;for(i=0;i<32;i++)salt+='0123456789abcdef'[Math.floor(Math.random()*16)];cfg.pinHash='s2$'+salt+'$'+sha256Hex(salt+':'+String(v));cfg.pinChanged=true;sv('cfg',cfg)}
+function pinHashNovo(v){var salt='',i;for(i=0;i<32;i++)salt+='0123456789abcdef'[Math.floor(Math.random()*16)];return 's2$'+salt+'$'+sha256Hex(salt+':'+String(v))}
+function pinCheckHash(h,v){var g=String(h||'').split('$');return g.length==3&&sha256Hex(g[1]+':'+String(v))==g[2]}
+function allUsers(){return [{id:'adm',name:'Administrador',role:'admin'}].concat(U.map(function(u){return{id:u.id,name:u.name,role:'vendedor'}}))}
+function userById(id){var a=allUsers();for(var i=0;i<a.length;i++)if(a[i].id==id)return a[i];return a[0]}
+function userPinOk(u,v){if(u.role=='admin')return pinConfere(v);var x=fnd(U,function(z){return z.id==u.id});return x?pinCheckHash(x.pinHash,v):false}
+function renderGateUsers(){var e=$('#g_users');if(!e)return;e.innerHTML=allUsers().map(function(u){return '<button class="guser'+(u.id==selU?' on':'')+'" data-a="gsel" data-c="'+esc(u.id)+'"><b>'+esc(u.name)+'</b><span>'+(u.role=='admin'?'Administrador':'Vendedor')+'</span></button>'}).join('')}
+function caixaDeOutroDia(){return C&&new Date(C.t).toDateString()!=new Date().toDateString()}
+function caixaPrompt(){
+ if(C&&!caixaDeOutroDia())return;
+ if(C){$('#m').innerHTML='<div class="ov"><div class="dl" role="dialog" aria-label="Caixa de outro dia"><h2>Caixa ainda aberto</h2><p class="mut" style="margin-top:10px;line-height:1.5">O caixa foi aberto em '+fh(C.t)+(C.by?' por '+esc(C.by):'')+' com '+R(C.fundo||0)+' e não foi fechado. Feche ele na aba Caixa para abrir o de hoje com o valor inicial, ou continue neste caixa.</p><button class="fin" data-a="cxgo" style="width:100%">Ir para a aba Caixa</button><button data-a="cxcont" style="width:100%;margin-top:10px">Continuar neste caixa</button></div></div>';return}
+ $('#m').innerHTML='<div class="ov"><div class="dl" role="dialog" aria-label="Abrir o caixa"><h2>Abrir o caixa</h2><p class="mut" style="margin-top:10px;line-height:1.5">Olá, '+esc(curU?curU.name:'')+'. Informe o valor inicial na gaveta (fundo de troco) para começar a vender.</p><input id="c_f2" inputmode="decimal" placeholder="Valor inicial (R$)" aria-label="Valor inicial" style="width:100%;margin-top:12px"><button class="fin" data-a="abrir2" style="width:100%">Abrir caixa e começar a vender</button><button data-a="x2" style="width:100%;margin-top:10px">Agora não</button></div></div>';
+ var i=$('#c_f2');if(i)i.focus();
+}
+function openCaixa(raw){
+ var txt=String(raw==null?'':raw).replace(/^\s+|\s+$/g,'');
+ if(!txt)return toast('Informe o valor inicial do caixa (pode ser 0)');
+ var v=pm(txt);if(!(v>=0))return toast('Valor inicial inválido');
+ C={id:Date.now(),t:Date.now(),fundo:Math.round(v*100)/100,op:[],by:curU?curU.name:'Administrador'};
+ caixaOk=true;sv('c',C);$('#m').innerHTML='';rAll();toast('Caixa aberto com '+R(C.fundo)+' · boas vendas, '+(curU?curU.name:'')+'!');
+}
+function pinLock(){try{return JSON.parse(localStorage.getItem('cb_pinlock'))||{n:0,until:0}}catch(e){return{n:0,until:0}}}
+function pinFail(){var l=pinLock();l.n=(l.n||0)+1;if(l.n>=5){l.until=Date.now()+60000;l.n=0}try{localStorage.setItem('cb_pinlock',JSON.stringify(l))}catch(e){}return l}
+function pinOk(){try{localStorage.removeItem('cb_pinlock')}catch(e){}}
+
+/* ---------- Login obrigatório (porta de entrada) ---------- */
+var sess=null,refreshTimer=null;
+var SB_AUTH_KEY='sb-cxawkwfrvdvrnxpofadr-auth-token'; /* mesma chave de sessão do projeto anterior */
+function mirrorSession(){
+ if(!sess||!sess.access_token)return;
+ var expSec=Math.floor((sess.expires_at||0)/1000);
+ try{localStorage.setItem(SB_AUTH_KEY,JSON.stringify({access_token:sess.access_token,refresh_token:sess.refresh_token,expires_in:Math.max(0,expSec-Math.floor(Date.now()/1000)),expires_at:expSec,token_type:'bearer',user:sess.user||{id:sess.user_id,email:sess.email}}))}catch(e){}
+}
+function sessLoad(){
+ try{sess=JSON.parse(localStorage.getItem('cb_session'))}catch(e){sess=null}
+ if(!sess||!sess.access_token){
+  try{var raw=JSON.parse(localStorage.getItem(SB_AUTH_KEY));
+   if(raw&&raw.access_token)sess={access_token:raw.access_token,refresh_token:raw.refresh_token,expires_at:(raw.expires_at?raw.expires_at*1000:Date.now()+((raw.expires_in||3600)*1000)),email:(raw.user&&raw.user.email)||'',user_id:(raw.user&&raw.user.id)||null,user:raw.user||null,store_id:null,role:null};
+  }catch(e){}
+ }
+ if(sess&&sess.access_token)mirrorSession();
+ return sess;
+}
+function sessSave(j,email){
+ sess={access_token:j.access_token,refresh_token:j.refresh_token,
+  expires_at:Date.now()+((j.expires_in||3600)*1000),email:email,
+  user_id:(j.user&&j.user.id)||(sess&&sess.user_id)||null,user:j.user||(sess&&sess.user)||null,
+  store_id:(sess&&sess.store_id)||null,role:(sess&&sess.role)||null};
+ try{localStorage.setItem('cb_session',JSON.stringify(sess))}catch(e){}
+ mirrorSession();
+ scheduleRefresh();
+}
+function sessClear(){sess=null;try{localStorage.removeItem('cb_session');localStorage.removeItem(SB_AUTH_KEY)}catch(e){}if(refreshTimer)clearTimeout(refreshTimer)}
+function scheduleRefresh(){
+ if(refreshTimer)clearTimeout(refreshTimer);
+ if(!sess||!sess.refresh_token)return;
+ var ms=sess.expires_at-Date.now()-60000;if(ms<5000)ms=5000;
+ refreshTimer=setTimeout(function(){authRefresh(function(err){if(!err){sb.token=sess.access_token;sb.email=sess.email;if($('#gate').hidden){startScanPoll();autoSync()}return}if(err.status==400||err.status==401||err.status==403){sessClear();lock('Sessão expirada. Entre com o PIN e a conta da loja.')}else{sbStatus('Sem conexão para renovar a sessão. Tentando de novo depois.');refreshTimer=setTimeout(scheduleRefresh,60000)}})},ms);
+}
+function gErr(t){var e=$('#g_err');if(e)e.textContent=t||''}
+function lock(msg){
+ stopScanPoll();stopAutoSync();sb.token=null;sb.store=null;curU=null;caixaOk=false;renderGateUsers();
+ $('#gate').hidden=false;$('#hd').hidden=true;
+ $('#v').hidden=true;$('#cx').hidden=true;$('#ft').hidden=true;$('#ac').hidden=true;
+ var em=$('#g_email');if(em&&sess&&sess.email)em.value=sess.email;
+ var ac=$('#g_acct');if(ac)ac.hidden=!!(sess&&sess.refresh_token);
+ var gp=$('#g_pin');if(gp)gp.value='';
+ var b=$('#g_btn');if(b){b.disabled=false;b.textContent='Entrar'}
+ gErr(msg||'');
+}
+function unlock(){
+ sb.token=sess?sess.access_token:null;sb.store=sess?sess.store_id:null;sb.email=sess?sess.email:'';
+ $('#gate').hidden=true;$('#hd').hidden=false;
+ gErr('');setView(view);startScanPoll();scheduleRefresh();startAutoSync();
+ if(!caixaOk&&(!C||caixaDeOutroDia()))caixaPrompt();
+}
+function checkProfile(token,userId,cb){
+ xhrT('GET','/rest/v1/profiles?select=store_id,role&user_id=eq.'+userId,null,token,function(err,rows){
+  if(err){var er=new Error('rede');er.detail=err.detail||'';return cb(er)}
+  if(!rows||!rows.length)return cb(new Error('semvinculo'));
+  cb(null,rows[0]);
+ });
+}
+function afterAuth(j,email,cb){
+ sessSave(j,email);
+ checkProfile(sess.access_token,sess.user_id,function(err,row){
+  if(err&&err.message=='semvinculo'){sessClear();return cb('Esta conta não tem acesso à loja Cilda Biju. Fale com o administrador.')}
+  if(err)return cb('Sem conexão para confirmar seu acesso'+(err.detail?' ('+err.detail+')':'')+'. Verifique a internet e tente de novo. Seus dados locais estão guardados.');
+  sess.store_id=row.store_id;sess.role=row.role;
+  try{localStorage.setItem('cb_session',JSON.stringify(sess))}catch(e){}
+  cb(null);
+ });
+}
+function authLogin(email,pass,cb){
+ xhrT('POST','/auth/v1/token?grant_type=password',{email:email,password:pass},null,function(err,j){
+  if(err){
+   if(err.status==400||err.code=='invalid_credentials'||/invalid login/i.test(err.message||''))
+    return cb('E-mail ou senha incorretos. Confira e tente de novo.');
+   if(!err.status)
+    return cb('Sem conexão com o servidor'+(err.detail?' ('+err.detail+')':'')+'. Verifique a internet e tente de novo.');
+   return cb('Não foi possível entrar ('+(err.message||('HTTP '+err.status))+'). Tente de novo.');
+  }
+  afterAuth(j,email,cb);
+ });
+}
+function authRefresh(cb){
+ if(!sess||!sess.refresh_token)return cb(new Error('sem refresh'));
+ var email=sess.email;
+ xhrT('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:sess.refresh_token},null,function(err,j){
+  if(err)return cb(err);
+  afterAuth(j,email,function(msg){cb(msg?new Error(msg):null)});
+ });
+}
+function gateLogin(){
+ var l=pinLock();
+ if(l.until&&l.until>Date.now())return gErr('Muitas tentativas. Aguarde um pouco e tente de novo.');
+ var pin=$('#g_pin').value,u=userById(selU);
+ if(!userPinOk(u,pin)){pinFail();return gErr('PIN incorreto para '+u.name+'.')}
+ pinOk();curU=u;
+ if(sess&&sess.refresh_token){$('#g_pin').value='';unlock();toast('Olá, '+u.name+'. Sincronizando…');return}
+ if(u.role!='admin'){curU=null;return gErr('Primeira vez neste aparelho: o Administrador entra primeiro com a conta da loja. Depois o vendedor entra só com o PIN dele.')}
+ var email=$('#g_email').value.replace(/\s/g,''),pass=$('#g_pass').value;
+ if(!email||!pass){$('#g_acct').hidden=false;return gErr('PIN certo. Agora entre uma vez com a mesma conta da loja do PDV web.')}
+ var b=$('#g_btn');b.disabled=true;b.textContent='Entrando…';gErr('');
+ authLogin(email,pass,function(msg){
+  b.disabled=false;b.textContent='Entrar';
+  if(msg)return gErr(msg);
+  $('#g_pass').value='';$('#g_pin').value='';unlock();toast('Olá, '+curU.name+'. Sincronizando…');
+ });
+}
+function logout(){
+ var token=sess&&sess.access_token;
+ sessClear();cart=[];view='v';
+ lock('Você saiu da conta da loja. Entre com o PIN e a conta para sincronizar de novo.');
+ if(token)xhrT('POST','/auth/v1/logout',{},token,function(){});
+}
+function bootGate(){
+ sessLoad();
+ lock(sess&&sess.refresh_token?'Conta da loja salva: entre com o PIN e já sincroniza.':'');
+}
+function sbLogin(){
+ var email=$('#sb_email').value.replace(/\s/g,''),pass=$('#sb_pass').value;
+ if(!email||!pass)return toast('Informe e-mail e senha do PDV');
+ sbStatus('Entrando…');
+ authLogin(email,pass,function(msg){
+  if(msg)return sbStatus(msg);
+  sb.token=sess.access_token;sb.store=sess.store_id;sb.email=sess.email;
+  sbStatus('Conectado: '+email+' · loja vinculada. Sincronizando…');startAutoSync();
+ });
+}
+
+/* ---------- Sincronizacao automatica segura ----------
+   Base = revisao/hash da ultima sincronizacao conhecida (cfg.syncRev/syncHash).
+   So baixa sozinho se este aparelho nao mudou desde a base; so envia sozinho
+   se a nuvem nao mudou desde a base. Divergiu dos dois lados (ou base
+   desconhecida/formato web): nao sobrescreve nada e pede conferencia manual. */
+var autoBusy=false,autoTimer=null,autoPoll=null;
+function dataHash(o){o=o||backupObj();return sha256Hex(JSON.stringify({v:1,p:o.p,s:o.s,c:o.c||null,h:o.h,fees:o.fees||[],users:(o.users||[]).map(function(u){return{id:u.id,name:u.name}}),cfg:{cols:o.cfg&&o.cfg.cols,auto:!!(o.cfg&&o.cfg.auto),url:o.cfg&&o.cfg.url}}))}
+function markSynced(rev){cfg.syncRev=rev;cfg.syncHash=dataHash();cfg.syncStore=sb.store;sv('cfg',cfg);sbStatus('Sincronizado (revisão '+rev+').')}
+function stopAutoSync(){if(autoTimer){clearTimeout(autoTimer);autoTimer=null}if(autoPoll){clearInterval(autoPoll);autoPoll=null}}
+function scheduleAutoSync(){if($('#gate')&&!$('#gate').hidden)return;if(autoTimer)clearTimeout(autoTimer);autoTimer=setTimeout(function(){autoSync()},1500)}
+function startAutoSync(){stopAutoSync();if(!sb.token)return;autoSync();autoPoll=setInterval(function(){
+ if(!sb.token||!sb.store||autoBusy)return;
+ if(cfg.syncHash&&dataHash()!=cfg.syncHash)return autoSync();
+ xhr('GET','/rest/v1/snapshots?select=rev&store_id=eq.'+sb.store,null,function(err,rows){
+  if(err||!rows||!rows.length)return;
+  if(rows[0].rev!=cfg.syncRev)autoSync();
+ });
+},20000)}
+function autoPush(snap){
+ var data=backupObj();data.atualizadoEm=new Date().toISOString();data.origem=sb.email;
+ try{localStorage.setItem('cb_pre_sync',JSON.stringify(backupObj()))}catch(e){}
+ xhr('PATCH','/rest/v1/snapshots?store_id=eq.'+sb.store+'&rev=eq.'+snap.rev,{data:data,rev:snap.rev+1},function(e2,rows){
+  autoBusy=false;
+  if(!e2&&(!rows||!rows.length))e2=new Error('a nuvem foi alterada em outro aparelho');
+  if(e2)return sbStatus('Sincronização automática pausada: '+e2.message+'. Nada foi apagado; confira em Enviar/Baixar.');
+  markSynced(snap.rev+1);
+ },{'Prefer':'return=representation'});
+}
+function autoSync(){
+ if(autoBusy||!sb.token)return;
+ if(!sb.store){
+  if(!sess||!sess.user_id)return;
+  autoBusy=true;
+  checkProfile(sb.token,sess.user_id,function(err,row){
+   autoBusy=false;
+   if(err)return sbStatus('Sem conexão para confirmar a loja. Os dados locais estão guardados.');
+   sess.store_id=row.store_id;sess.role=row.role;sb.store=row.store_id;
+   try{localStorage.setItem('cb_session',JSON.stringify(sess))}catch(e){}
+   startScanPoll();autoSync();
+  });
+  return;
+ }
+ autoBusy=true;sbStatus('Sincronizando…');
+ sbFetchSnap(function(err,snap){
+  if(err){autoBusy=false;return sbStatus('Sem conexão para sincronizar agora. Os dados ficam neste aparelho.')}
+  if(!snap){autoBusy=false;return sbStatus('Ainda não há dados na nuvem. Faça o primeiro envio manual a partir do aparelho com os dados reais.')}
+  var o=snap.data;
+  if(!o||!isArr(o.p)){autoBusy=false;return sbStatus('A nuvem está no formato do PDV web. Para não apagar nada, confira uma vez em Baixar/Enviar; depois a automática assume.')}
+  try{validBackup(o)}catch(e){autoBusy=false;return sbStatus('Dados da nuvem em formato incompatível. Nada foi alterado.')}
+  var localHash=dataHash(),cloudHash=dataHash(o),baseRev=(cfg.syncStore==sb.store?cfg.syncRev:null),baseHash=(cfg.syncStore==sb.store?cfg.syncHash:null);
+  if(snap.rev==baseRev&&localHash==baseHash){autoBusy=false;return sbStatus('Sincronizado (revisão '+snap.rev+').')}
+  if(snap.rev==baseRev&&localHash!=baseHash)return autoPush(snap);
+  if(baseHash&&localHash==baseHash&&snap.rev>baseRev){
+   applyBackup(o);autoBusy=false;markSynced(snap.rev);toast('Dados atualizados da nuvem.');return;
+  }
+  if(localHash==cloudHash){autoBusy=false;return markSynced(snap.rev)}
+  autoBusy=false;
+  sbStatus('Há dados diferentes neste aparelho e na nuvem (revisão '+snap.rev+'). Nada foi apagado: confira e use Enviar ou Baixar uma vez; depois a automática assume.');
+ });
+}
+
+function sbFetchSnap(cb){
+ xhr('GET','/rest/v1/snapshots?select=store_id,data,rev&store_id=eq.'+sb.store,null,function(err,rows){
+  if(err)return cb(err);cb(null,rows&&rows.length?rows[0]:null);
+ });
+}
+function sbPush(){
+ if(!sb.token||!sb.store)return toast('Faça login na sincronização primeiro');
+ if(!P.length&&!S.length)return toast('Sem dados locais: envio bloqueado para não apagar a nuvem');
+ sbStatus('Verificando a nuvem…');
+ sbFetchSnap(function(err,snap){
+  if(err)return sbStatus('Erro ao ler a nuvem: '+err.message);
+  var msg=snap?('A nuvem já tem dados (revisão '+snap.rev+'). Substituir pelos dados DESTE aparelho ('+P.length+' produtos, '+S.length+' vendas)? Faça backup antes se houver dúvida.')
+              :('Primeiro envio: criar a cópia na nuvem com os dados DESTE aparelho ('+P.length+' produtos, '+S.length+' vendas)?');
+  if(!confirm(msg))return sbStatus('Envio cancelado. Nada foi alterado.');
+  try{localStorage.setItem('cb_pre_sync',JSON.stringify(backupObj()))}catch(e){}
+  var data=backupObj();data.atualizadoEm=new Date().toISOString();data.origem=sb.email;
+  if(!snap){
+   xhr('POST','/rest/v1/snapshots',{store_id:sb.store,data:data,rev:1},function(e2){if(e2)sbStatus('Falha no envio: '+e2.message);else markSynced(1)});
+  }else{
+   xhr('PATCH','/rest/v1/snapshots?store_id=eq.'+sb.store+'&rev=eq.'+snap.rev,{data:data,rev:snap.rev+1},function(e2,rows){
+    /* Sem return=representation, PATCH sem linhas (conflito de revisao) volta 204 e parecia sucesso. */
+    if(!e2&&(!rows||!rows.length))e2=new Error('a nuvem foi alterada em outro aparelho');
+    if(e2)sbStatus('Conflito ou falha: '+e2.message+'. Nada foi apagado; baixe a nuvem ou gere backup e compare.');else markSynced(snap.rev+1);
+   },{'Prefer':'return=representation'});
+  }
+ });
+}
+function legacyToBackup(o){
+ var p=o.P.map(function(x){
+  var v=null;
+  if(isArr(x.v))v=x.v;
+  else if(x.v&&typeof x.v=='object'){v=[];for(var k in x.v){if(x.v.hasOwnProperty(k))v.push({n:k,s:(x.v[k]&&typeof x.v[k]=='object')?(x.v[k].s||0):(Number(x.v[k])||0)})}if(!v.length)v=null}
+  var web=x.sku!==undefined||Object.prototype.toString.call(x.k)=='[object Array]';
+  var r=web?{c:String(x.sku||x.code||x.id||''),n:x.n||'Produto',k:(typeof x.c=='string'&&x.c)||'Geral',p:Number(x.p)||0}
+           :{c:String(x.c||x.code||x.id||''),n:x.n||'Produto',k:(typeof x.k=='string'&&x.k)||'Geral',p:Number(x.p)||0};
+  if(web&&Object.prototype.toString.call(x.k)=='[object Array]')r.b=x.k;else if(x.b)r.b=x.b;if(v)r.v=v;if(x.barcode)r.barcode=x.barcode;if(x.ean)r.ean=x.ean;if(x.gtin)r.gtin=x.gtin;if(x.sku)r.sku=x.sku;
+  return r;
+ });
+ return {v:1,p:p,s:S,c:C,h:H,fees:o.fees||F,users:o.users||U.map(function(u){return{id:u.id,name:u.name,role:'vendedor'}}),cfg:{cols:cfg.cols,auto:cfg.auto,url:cfg.url}};
+}
+function sbPull(){
+ if(!sb.token||!sb.store)return toast('Faça login na sincronização primeiro');
+ sbStatus('Buscando a nuvem…');
+ sbFetchSnap(function(err,snap){
+  if(err)return sbStatus('Erro ao ler a nuvem: '+err.message);
+  if(!snap)return sbStatus('Ainda não há dados na nuvem. Envie a partir do aparelho que tem os dados reais.');
+  var o=snap.data,legado=false;
+  if(o&&!isArr(o.p)&&isArr(o.P)){legado=true;o=legacyToBackup(o)}
+  try{validBackup(o)}catch(e){return sbStatus('Dados da nuvem em formato incompatível ('+e.message+'). Nada foi alterado neste aparelho.')}
+  if(!confirm(legado?('A nuvem está no formato anterior (revisão '+snap.rev+', '+o.p.length+' produtos). Importar só os produtos, mantendo vendas e caixa DESTE aparelho? Uma cópia local será guardada.'):('Baixar da nuvem (revisão '+snap.rev+', '+o.p.length+' produtos, '+o.s.length+' vendas) e substituir os dados DESTE aparelho ('+P.length+' produtos, '+S.length+' vendas)? Uma cópia local será guardada.')))return sbStatus('Download cancelado. Nada foi alterado.');
+  applyBackup(o);if(legado){cfg.syncRev=null;cfg.syncHash=null;cfg.syncStore=sb.store;sv('cfg',cfg);sbStatus('Produtos da nuvem (formato web) aplicados. Confira e envie uma vez para a automática assumir.')}else markSynced(snap.rev);
+ });
+}
+
+function rAll(){rH();rN();rK();rP();rG();rC();if(view=='cx')rX();if(view=='ac')rA()}
+function setView(v){view=v;$('#v').hidden=v!='v';$('#cx').hidden=v!='cx';$('#ft').hidden=v!='ft';$('#ac').hidden=v!='ac';rAll()}
+document.addEventListener('click',function(e){var b=up(e.target);if(!b)return;var a=b.getAttribute('data-a'),c=b.getAttribute('data-c'),v=b.getAttribute('data-v')||'';
+if(a=='x'){if(e.target==b)$('#m').innerHTML='';return}
+if(a.indexOf('tool-')==0){var t=a.substring(5);if(window.AndroidTools&&AndroidTools[t])AndroidTools[t]();else if(t=='identify')location.href='identifica.html';else toast('Disponível no aplicativo do tablet');return}
+if(a=='tab')setView(c);
+else if(a=='cat'){cat=c;rK();rG()}
+else if(a=='pick')pick(c);
+else if(a=='opt'){$('#m').innerHTML='';add(c,v)}
+else if(a=='pl')add(c,v);
+else if(a=='mn'){var i=fnd(cart,function(i){return i.c==c&&i.v==v});if(i&&--i.q<1)cart=cart.filter(function(x){return x!=i});rC()}
+else if(a=='rm'){cart=cart.filter(function(x){return !(x.c==c&&x.v==v)});rC()}
+else if(a=='pay'){pay=c;rP();rC()}
+else if(a=='clear'){cart=[];rC()}
+else if(a=='fin')fin();
+else if(a=='gsel'){selU=c;renderGateUsers();var gp=$('#g_pin');if(gp)gp.focus()}
+else if(a=='trocar'){lock('Escolha quem vai vender e digite o PIN.')}
+else if(a=='abrir')openCaixa($('#c_f').value);
+else if(a=='abrir2')openCaixa($('#c_f2').value);
+else if(a=='cxgo'){$('#m').innerHTML='';setView('cx')}
+else if(a=='cxcont'){caixaOk=true;$('#m').innerHTML='';toast('Continuando no caixa aberto em '+fh(C.t))}
+else if(a=='x2'){$('#m').innerHTML=''}
+else if(a=='uadd'){if(!curU||curU.role!='admin')return toast('Só o Administrador cadastra vendedor');var nm=$('#u_name').value.replace(/^\s+|\s+$/g,''),np2=$('#u_pin').value;if(!nm)return toast('Informe o nome do vendedor');if(!/^\d{4,8}$/.test(np2))return toast('PIN do vendedor: 4 a 8 números');if(nm.toLowerCase()=='administrador'||fnd(U,function(z){return z.name.toLowerCase()==nm.toLowerCase()}))return toast('Já existe usuário com esse nome');if(pinConfere(np2)||fnd(U,function(z){return pinCheckHash(z.pinHash,np2)}))return toast('Esse PIN já é de outro usuário. Escolha outro.');U.push({id:'u'+Date.now(),name:nm,pinHash:pinHashNovo(np2)});sv('u',U);rA();toast('Vendedor '+nm+' cadastrado')}
+else if(a=='udel'){if(!curU||curU.role!='admin')return toast('Só o Administrador remove vendedor');var uu=fnd(U,function(z){return z.id==c});if(!uu)return;if(!confirm('Remover o vendedor '+uu.name+' deste tablet? As vendas dele continuam registradas.'))return;U=U.filter(function(z){return z.id!=c});if(selU==c)selU='adm';sv('u',U);rA();toast('Vendedor removido')}
+else if(a=='sup'||a=='san'){var x=pm($('#c_v').value);if(!(x>0))return toast('Informe o valor');C.op.push({k:a=='sup'?'s':'r',v:x,t:Date.now()});sv('c',C);rAll();toast(a=='sup'?'Suprimento registrado':'Sangria registrada')}
+else if(a=='fechar'){if(cart.length)return toast('Finalize ou limpe a venda atual');var f=$('#c_c').value;if(!f.replace(/\s/g,''))return toast('Informe o dinheiro contado');var m=sum(C),ct=pm(f),df=Math.round((ct-m.esp)*100)/100;H.push({a:C.t,f:Date.now(),fundo:C.fundo,by:C.by||'',n:m.n,total:m.total,pays:m.pays,sup:m.sup,san:m.san,esp:m.esp,cont:ct,dif:df});sv('h',H);C=null;sv('c',null);rAll();toast(df==0?'Caixa fechado sem diferença':'Caixa fechado · '+(df>0?'sobra ':'falta ')+R(Math.abs(df)))}
+else if(a=='copylink'){var e=$('#c_link');e.select();var ok=false;try{ok=document.execCommand('copy')}catch(x){}toast(ok?'Link do leitor copiado':'Link selecionado: toque e segure para copiar')}
+else if(a=='saveurl'){var u=$('#c_url').value.replace(/\s/g,'').replace(/#.*$/,'');if(!/^https:\/\//.test(u))return toast('O endereço precisa começar com https://');cfg.url=u;sv('cfg',cfg);rA();toast('Endereço salvo')}
+else if(a=='newtopic'){cfg.topic=rnd();sv('cfg',cfg);lastReadId=0;scanBaseline=true;startScanPoll();rA();toast('Novo código gerado: reabra o link no celular')}
+else if(a=='cols'){cfg.cols=+c;sv('cfg',cfg);rA()}
+else if(a=='auto'){cfg.auto=b.checked;sv('cfg',cfg)}
+else if(a=='ptest'){printTxt(rcpt({n:0,t:Date.now(),pay:'Teste',d:0,sb:12.9,tt:12.9,it:[{q:1,n:'Produto de teste',v:'',tot:12.9}]}));toast('Enviado ao RawBT')}
+else if(a=='plast'){if(!S.length)return toast('Ainda não há vendas');printTxt(rcpt(S[S.length-1]));toast('Enviado ao RawBT')}
+else if(a=='setpin'){var np=$('#new_pin').value;if(/^\d{4,8}$/.test(np)){pinDefinir(np);$('#new_pin').value='';toast('PIN de entrada alterado.')}else toast('Use de 4 a 8 números.')}
+else if(a=='sblogin')sbLogin();
+else if(a=='glogin')gateLogin();
+else if(a=='logout')logout();
+else if(a=='sbpush')sbPush();
+else if(a=='sbpull')sbPull();
+else if(a=='bkgen'){$('#bk').value=JSON.stringify({v:1,p:P,s:S,c:C,h:H,cfg:{cols:cfg.cols,auto:cfg.auto,url:cfg.url}})}
+else if(a=='bksel'){var t=$('#bk');t.focus();t.select()}
+else if(a=='bkrest'){try{var o=JSON.parse($('#bk').value);validBackup(o);if(!confirm('Restaurar backup? Isto substitui produtos ('+P.length+'), vendas ('+S.length+') e caixa atuais pelos do backup ('+o.p.length+' produtos, '+o.s.length+' vendas). Uma cópia do estado atual será guardada no aparelho.'))return;applyBackup(o);toast('Backup restaurado')}catch(err){toast('Backup inválido: '+(err&&err.message?err.message:'texto não reconhecido'))}}});
+$('#q').addEventListener('input',function(e){q=e.target.value.toLowerCase().replace(/^\s+|\s+$/g,'');rG()});
+$('#q').addEventListener('keydown',function(e){if(e.keyCode!=13)return;var l=flt(),x=pfCode(q)||(l.length==1?l[0]:null);if(x){pick(x.c);e.target.value='';q='';rG()}else toast('Produto não encontrado')});
+$('#at').addEventListener('change',rC);$('#dc').addEventListener('input',rC);var _cashEl=$('#cash');if(_cashEl)_cashEl.addEventListener('input',rC);
+['g_pin','g_email','g_pass'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('keydown',function(ev){if(ev.keyCode==13)gateLogin()})});
+bootGate();
+</script>
+</body>
+</html>
