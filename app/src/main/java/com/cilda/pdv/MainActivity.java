@@ -1,6 +1,8 @@
 package com.cilda.pdv;
 
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.net.Uri;
@@ -18,6 +20,7 @@ import android.webkit.CookieSyncManager;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.PermissionRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -27,10 +30,39 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
+
+import org.conscrypt.Conscrypt;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.Socket;
+import java.net.URL;
+import java.security.KeyManagementException;
+import java.security.KeyStore;
+import java.security.NoSuchAlgorithmException;
+import java.security.Provider;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
 
 /**
  * WebView simples para o PDV CILDA.
@@ -39,10 +71,13 @@ import java.io.IOException;
  */
 public class MainActivity extends Activity {
     private WebView webView;
-    private static final String HOME_URL = "https://cildabijueacessorios.netlify.app/";
-    private static final String HOME_HOST = "cildabijueacessorios.netlify.app";
+    private static final String HOME_URL = "https://cilda-biju-pdv.pages.dev/";
+    private static final String HOME_HOST = "cilda-biju-pdv.pages.dev";
+    // Único destino permitido para a ponte HTTP nativa (Supabase do PDV).
+    private static final String SUPABASE_HOST = "cxawkwfrvdvrnxpofadr.supabase.co";
     private static final int REQ_FILE = 1001;
     private static final int REQ_SCAN = 1002;
+    private static final int REQ_CAMERA_PERMISSION = 1003;
 
     // Injetado em toda página: guarda o último campo focado, define __fillBarcode
     // e captura leitura de leitor físico (USB/Bluetooth) quando nenhum campo está focado.
@@ -110,13 +145,15 @@ public class MainActivity extends Activity {
             + "'));document.head.appendChild(s);} }catch(e){}})();";
 
     private ThermalPrinter printer;
-    private volatile String currentHost = "";
+    private volatile String currentHost = HOME_HOST; // app só abre o PDV; onPageStarted atualiza ao navegar
 
     private ValueCallback<Uri> uploadMsg;
     private ValueCallback<Uri[]> uploadMsgArray;
     private Uri cameraUri;
+    private PermissionRequest pendingWebCameraRequest;
 
-    // Serve a KitKat-compatible copy of the web scripts without changing the live PDV site.
+    // Serve a versão tablet atualizada (assets/cilda) na MESMA origem Netlify de sempre:
+    // trocar o domínio mudaria o localStorage e os dados locais do tablet sumiriam da tela.
     private WebResourceResponse getBundledResource(String requestUrl) {
         try {
             Uri uri = Uri.parse(requestUrl);
@@ -127,11 +164,8 @@ public class MainActivity extends Activity {
             if (path == null || path.length() == 0 || "/".equals(path) || "/index.html".equals(path)) {
                 asset = "cilda/index.html";
                 mime = "text/html";
-            } else if ("/app.js".equals(path)) asset = "cilda/app.js";
-            else if ("/sync.js".equals(path)) asset = "cilda/sync.js";
-            else if ("/config.js".equals(path)) asset = "cilda/config.js";
-            else if ("/boot.js".equals(path)) asset = "cilda/boot.js";
-            else if ("/compat.js".equals(path)) asset = "cilda/compat.js";
+            } else if ("/identifica.html".equals(path)) { asset = "cilda/identifica.html"; mime = "text/html"; }
+            else if ("/leitor.html".equals(path)) { asset = "cilda/leitor.html"; mime = "text/html"; }
             if (asset == null) return null;
             return new WebResourceResponse(mime, "UTF-8", getAssets().open(asset));
         } catch (IOException e) {
@@ -171,39 +205,12 @@ public class MainActivity extends Activity {
         webView = new WebView(this);
         printer = new ThermalPrinter(this);
         webView.addJavascriptInterface(new PrintBridge(), "AndroidPrinter");
+        webView.addJavascriptInterface(new HttpBridge(), "AndroidHttp");
+        webView.addJavascriptInterface(new ToolsBridge(), "AndroidTools");
         FrameLayout root = new FrameLayout(this);
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        Button scanBtn = new Button(this);
-        scanBtn.setText("LER CÓDIGO");
-        scanBtn.setAlpha(0.9f);
-        scanBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivityForResult(new Intent(MainActivity.this, ScannerActivity.class), REQ_SCAN);
-            }
-        });
-        float d = getResources().getDisplayMetrics().density;
-        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.RIGHT);
-        blp.rightMargin = (int) (16 * d);
-        blp.bottomMargin = (int) (16 * d);
-        Button printBtn = new Button(this);
-        printBtn.setText("IMPRESSORA");
-        printBtn.setAlpha(0.9f);
-        printBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                printer.choose(null);
-            }
-        });
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.addView(printBtn);
-        bar.addView(scanBtn);
-        root.addView(bar, blp);
         setContentView(root);
 
         WebSettings settings = webView.getSettings();
@@ -227,6 +234,45 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
 
         webView.setWebChromeClient(new WebChromeClient() {
+            // Autoriza a câmera solicitada pela página HTTPS dentro do WebView.
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                if (Build.VERSION.SDK_INT < 21) {
+                    request.deny();
+                    return;
+                }
+                Uri origin = Uri.parse(request.getOrigin().toString());
+                if (!HOME_HOST.equals(origin.getHost())) {
+                    request.deny();
+                    return;
+                }
+                boolean videoRequested = false;
+                for (String resource : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                        videoRequested = true;
+                    } else {
+                        request.deny();
+                        return;
+                    }
+                }
+                if (!videoRequested) {
+                    request.deny();
+                    return;
+                }
+                if (Build.VERSION.SDK_INT >= 23
+                        && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    pendingWebCameraRequest = request;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_PERMISSION);
+                } else {
+                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                }
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingWebCameraRequest == request) pendingWebCameraRequest = null;
+            }
+
             // Android 4.4 e anteriores (métodos ocultos chamados pelo WebView)
             public void openFileChooser(ValueCallback<Uri> callback) {
                 openFileChooser(callback, "", null);
@@ -277,12 +323,10 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                view.evaluateJavascript(TRACK_JS, null);
-                view.evaluateJavascript(PRINT_JS, null);
-                if (HOME_HOST.equals(Uri.parse(url).getHost())) {
-                    view.evaluateJavascript(TABLET_MODE_JS, null);
-                    view.evaluateJavascript(MOBILE_MODE_JS, null);
-                }
+                runJs(view, TRACK_JS);
+                runJs(view, PRINT_JS);
+                // Sem injeção de layout: TABLET_MODE_JS/MOBILE_MODE_JS eram para o DOM do
+                // site anterior e quebrariam o PDV atualizado, que já nasce para o tablet.
             }
 
             @Override
@@ -323,6 +367,49 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null) webView.restoreState(savedInstanceState);
         else webView.loadUrl(HOME_URL);
+    }
+
+    private void startCameraScanner() {
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_PERMISSION);
+            return;
+        }
+        try {
+            IntentIntegrator integrator = new IntentIntegrator(MainActivity.this);
+            integrator.setDesiredBarcodeFormats(IntentIntegrator.ONE_D_CODE_TYPES);
+            integrator.setPrompt("Aponte a câmera para o código de barras");
+            integrator.setCameraId(0);
+            integrator.setBeepEnabled(false);
+            integrator.setBarcodeImageEnabled(false);
+            integrator.setOrientationLocked(false);
+            integrator.initiateScan();
+        } catch (Exception e) {
+            Toast.makeText(MainActivity.this, "Não foi possível abrir o leitor da câmera: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_CAMERA_PERMISSION) {
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            boolean webRequest = pendingWebCameraRequest != null;
+            if (webRequest) {
+                PermissionRequest request = pendingWebCameraRequest;
+                pendingWebCameraRequest = null;
+                if (granted && Build.VERSION.SDK_INT >= 21) {
+                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                } else {
+                    request.deny();
+                }
+            } else if (granted) {
+                startCameraScanner();
+            } else {
+                Toast.makeText(this, "Permita o acesso à câmera para ler códigos de barras.", Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void cancelPending() {
@@ -367,12 +454,28 @@ public class MainActivity extends Activity {
     }
 
     private void fillBarcode(String code) {
-        webView.evaluateJavascript(TRACK_JS, null);
-        webView.evaluateJavascript("window.__fillBarcode(" + JSONObject.quote(code) + ");", null);
+        runJs(webView, TRACK_JS);
+        runJs(webView, "window.__fillBarcode(" + JSONObject.quote(code) + ");");
+    }
+
+    /** evaluateJavascript só existe da API 19; abaixo disso, javascript: URL. */
+    private static void runJs(WebView view, String js) {
+        if (view == null) return;
+        if (Build.VERSION.SDK_INT >= 19) view.evaluateJavascript(js, null);
+        else view.loadUrl("javascript:" + js);
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == IntentIntegrator.REQUEST_CODE) {
+            IntentResult scanResult = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
+            if (scanResult != null && scanResult.getContents() != null) {
+                String code = scanResult.getContents();
+                Toast.makeText(this, "Código: " + code, Toast.LENGTH_SHORT).show();
+                fillBarcode(code);
+            }
+            return;
+        }
         if (requestCode == REQ_SCAN) {
             if (resultCode == RESULT_OK && data != null) {
                 String code = data.getStringExtra(ScannerActivity.EXTRA_CODE);
@@ -408,6 +511,415 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    /**
+     * Ponte HTTP nativa para o Supabase.
+     *
+     * O WebView do Android 4.4 não habilita TLS 1.2 por padrão e não fecha
+     * HTTPS com o Supabase (login/sync falhavam como "sem conexão", mesmo com
+     * e-mail e senha certos). Aqui a requisição sai pelo Java, com TLS 1.2
+     * forçado, e o resultado volta ao JS em window.__androidHttpCb(id, status, texto).
+     * Status 0 = falha de rede/TLS. Só aceita https para o host do Supabase do PDV
+     * e só a partir da página do próprio PDV (HOME_HOST).
+     */
+    private class HttpBridge {
+        @JavascriptInterface
+        public void request(final String id, final String method, final String url,
+                            final String headersJson, final String body) {
+            if (id == null || !id.matches("[A-Za-z0-9_-]{1,32}")) return;
+            if (!HOME_HOST.equals(currentHost)) {
+                httpCallback(id, 0, "origem não reconhecida: " + currentHost);
+                return;
+            }
+            Thread t = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    int status = 0;
+                    String text = "";
+                    HttpURLConnection conn = null;
+                    try {
+                        URL u = new URL(url);
+                        if (!"https".equalsIgnoreCase(u.getProtocol())
+                                || !SUPABASE_HOST.equalsIgnoreCase(u.getHost())
+                                || (u.getPort() != -1 && u.getPort() != 443)) {
+                            throw new IOException("destino não permitido");
+                        }
+                        String m = method == null ? "GET" : method.toUpperCase();
+                        if (!("GET".equals(m) || "POST".equals(m) || "PATCH".equals(m)
+                                || "PUT".equals(m) || "DELETE".equals(m))) {
+                            throw new IOException("método não permitido");
+                        }
+                        conn = (HttpURLConnection) u.openConnection();
+                        if (conn instanceof HttpsURLConnection) {
+                            ((HttpsURLConnection) conn).setSSLSocketFactory(tls12Factory());
+                        }
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(15000);
+                        conn.setInstanceFollowRedirects(false);
+                        boolean methodOverride = setRequestMethodCompat(conn, m);
+                        if (headersJson != null && headersJson.length() > 0) {
+                            JSONObject headers = new JSONObject(headersJson);
+                            Iterator<String> keys = headers.keys();
+                            while (keys.hasNext()) {
+                                String k = keys.next();
+                                // Só os cabeçalhos que o PDV usa; nada de ponte genérica.
+                                if ("apikey".equalsIgnoreCase(k)
+                                        || "Authorization".equalsIgnoreCase(k)
+                                        || "Content-Type".equalsIgnoreCase(k)
+                                        || "Prefer".equalsIgnoreCase(k)) {
+                                    conn.setRequestProperty(k, headers.optString(k, ""));
+                                }
+                            }
+                        }
+                        if (methodOverride) {
+                            // Fallback só se a reflexão do PATCH falhar (ver abaixo).
+                            conn.setRequestProperty("X-HTTP-Method-Override", "PATCH");
+                        }
+                        if (body != null && body.length() > 0 && !"GET".equals(m)) {
+                            byte[] data = body.getBytes("UTF-8");
+                            conn.setDoOutput(true);
+                            conn.setFixedLengthStreamingMode(data.length);
+                            OutputStream out = conn.getOutputStream();
+                            out.write(data);
+                            out.flush();
+                            out.close();
+                        }
+                        status = conn.getResponseCode();
+                        InputStream in = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                        text = readAll(in);
+                    } catch (Exception e) {
+                        status = 0;
+                        // Diagnóstico visível na tela (sem dados sensíveis):
+                        // classe + mensagem da falha de rede/TLS.
+                        String detail = e.getClass().getSimpleName();
+                        if (e.getMessage() != null && e.getMessage().length() > 0) {
+                            detail += ": " + e.getMessage();
+                        }
+                        text = detail.replace('\n', ' ').replace('\r', ' ');
+                        if (text.length() > 300) text = text.substring(0, 300);
+                    } finally {
+                        if (conn != null) conn.disconnect();
+                    }
+                    httpCallback(id, status, text);
+                }
+            }, "cilda-http");
+            t.setDaemon(true);
+            t.start();
+        }
+
+        /**
+         * Define o método HTTP contornando a validação do Android antigo.
+         *
+         * O HttpURLConnection do Android 4.4 rejeita PATCH em
+         * setRequestMethod (ProtocolException: Unknown method 'PATCH'),
+         * e o PDV usa PATCH para salvar no Supabase (snapshot/Identifica).
+         * Workaround clássico: gravar "PATCH" direto no campo method da
+         * classe pai via reflexão, antes de conectar — corpo e headers
+         * seguem normais. Se a reflexão falhar, cai para POST e o chamador
+         * manda X-HTTP-Method-Override: PATCH.
+         *
+         * @return true se precisou do fallback POST + override.
+         */
+        private boolean setRequestMethodCompat(HttpURLConnection conn, String m)
+                throws IOException {
+            try {
+                conn.setRequestMethod(m);
+                return false;
+            } catch (IOException e) {
+                if (!"PATCH".equals(m)) throw e;
+            }
+            Class<?> cls = conn.getClass();
+            while (cls != null) {
+                try {
+                    java.lang.reflect.Field f = cls.getDeclaredField("method");
+                    f.setAccessible(true);
+                    f.set(conn, "PATCH");
+                    return false;
+                } catch (NoSuchFieldException e) {
+                    cls = cls.getSuperclass();
+                } catch (Exception e) {
+                    break;
+                }
+            }
+            conn.setRequestMethod("POST");
+            return true;
+        }
+
+        private String readAll(InputStream in) throws IOException {
+            if (in == null) return "";
+            try {
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                byte[] chunk = new byte[8192];
+                int n;
+                while ((n = in.read(chunk)) != -1) {
+                    buf.write(chunk, 0, n);
+                    if (buf.size() > 32 * 1024 * 1024) throw new IOException("resposta grande demais");
+                }
+                return new String(buf.toByteArray(), "UTF-8");
+            } finally {
+                in.close();
+            }
+        }
+    }
+
+    private void httpCallback(final String id, final int status, final String text) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (webView == null) return;
+                String js = "window.__androidHttpCb&&window.__androidHttpCb("
+                        + jsQuote(id) + "," + status + "," + jsQuote(text == null ? "" : text) + ");";
+                if (Build.VERSION.SDK_INT >= 19) {
+                    webView.evaluateJavascript(js, null);
+                } else {
+                    webView.loadUrl("javascript:" + js);
+                }
+            }
+        });
+    }
+
+    private static String jsQuote(String value) {
+        // JSONObject.quote escapa aspas/barras/quebras; U+2028/U+2029 quebram
+        // literais de string no WebView antigo, então escapamos também.
+        return JSONObject.quote(value).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+    }
+
+    private static SSLSocketFactory tls12FactoryCache;
+
+    private synchronized SSLSocketFactory tls12Factory()
+            throws NoSuchAlgorithmException, KeyManagementException {
+        if (tls12FactoryCache == null) {
+            // Conscrypt embutido (BoringSSL moderno): o provider TLS do Android
+            // 4.4 é recusado pelo Supabase mesmo forçando TLS 1.2
+            // ("SSL23_GET_SERVER_HELLO:unsupported protocol" no tablet).
+            // Só este SSLContext usa o Conscrypt; o resto do app não muda.
+            // Se a biblioteca nativa não carregar, cai para o provider do sistema.
+            SSLContext ctx = null;
+            try {
+                if (Conscrypt.isAvailable()) {
+                    Provider provider = Conscrypt.newProvider();
+                    ctx = SSLContext.getInstance("TLS", provider);
+                }
+            } catch (Throwable ignored) {
+                ctx = null;
+            }
+            if (ctx == null) {
+                ctx = SSLContext.getInstance("TLSv1.2");
+            }
+            ctx.init(null, new TrustManager[]{combinedTrustManager()}, null);
+            tls12FactoryCache = new Tls12SocketFactory(ctx.getSocketFactory());
+        }
+        return tls12FactoryCache;
+    }
+
+    /**
+     * Raízes modernas embutidas (assets/certs): o Android 4.4 não confia na
+     * ISRG Root X1 (Let's Encrypt) nem nas raízes GTS, que são as CAs que a
+     * Cloudflare/Supabase usam hoje — sem isto, mesmo com TLS 1.2 a validação
+     * do certificado falharia no tablet. A validação continua completa
+     * (cadeia + nome do host pelo HttpsURLConnection); só somamos âncoras.
+     */
+    private X509TrustManager combinedTrustManager() {
+        X509TrustManager system = null;
+        X509TrustManager embedded = null;
+        try {
+            TrustManagerFactory tmf = TrustManagerFactory.getInstance(
+                    TrustManagerFactory.getDefaultAlgorithm());
+            tmf.init((KeyStore) null);
+            system = firstX509(tmf);
+        } catch (Exception ignored) {
+        }
+        try {
+            String[] files = {"certs/isrg_root_x1.pem", "certs/isrg_root_x2.pem",
+                    "certs/gts_root_r1.pem", "certs/gts_root_r3.pem", "certs/gts_root_r4.pem"};
+            KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
+            ks.load(null, null);
+            CertificateFactory cf = CertificateFactory.getInstance("X.509");
+            for (int i = 0; i < files.length; i++) {
+                InputStream in = getAssets().open(files[i]);
+                try {
+                    ks.setCertificateEntry("root" + i, cf.generateCertificate(in));
+                } finally {
+                    in.close();
+                }
+            }
+            TrustManagerFactory tmf = TrustManagerFactory.getInstance(
+                    TrustManagerFactory.getDefaultAlgorithm());
+            tmf.init(ks);
+            embedded = firstX509(tmf);
+        } catch (Exception ignored) {
+        }
+        final X509TrustManager sys = system;
+        final X509TrustManager emb = embedded;
+        return new X509TrustManager() {
+            @Override
+            public void checkClientTrusted(X509Certificate[] chain, String authType)
+                    throws CertificateException {
+                if (sys != null) sys.checkClientTrusted(chain, authType);
+                else if (emb != null) emb.checkClientTrusted(chain, authType);
+                else throw new CertificateException("sem âncoras de confiança");
+            }
+
+            @Override
+            public void checkServerTrusted(X509Certificate[] chain, String authType)
+                    throws CertificateException {
+                CertificateException failure = null;
+                if (sys != null) {
+                    try {
+                        sys.checkServerTrusted(chain, authType);
+                        return;
+                    } catch (CertificateException e) {
+                        failure = e;
+                    }
+                }
+                if (emb != null) {
+                    emb.checkServerTrusted(chain, authType);
+                    return;
+                }
+                throw failure != null ? failure
+                        : new CertificateException("sem âncoras de confiança");
+            }
+
+            @Override
+            public X509Certificate[] getAcceptedIssuers() {
+                List<X509Certificate> all = new ArrayList<X509Certificate>();
+                if (sys != null) {
+                    for (X509Certificate c : sys.getAcceptedIssuers()) all.add(c);
+                }
+                if (emb != null) {
+                    for (X509Certificate c : emb.getAcceptedIssuers()) all.add(c);
+                }
+                return all.toArray(new X509Certificate[all.size()]);
+            }
+        };
+    }
+
+    private static X509TrustManager firstX509(TrustManagerFactory tmf) {
+        for (TrustManager tm : tmf.getTrustManagers()) {
+            if (tm instanceof X509TrustManager) return (X509TrustManager) tm;
+        }
+        return null;
+    }
+
+    /** Força TLS 1.2 (e 1.1) em todo socket: no Android 4.4 o TLS 1.2 existe, mas vem desligado. */
+    private static class Tls12SocketFactory extends SSLSocketFactory {
+        private final SSLSocketFactory delegate;
+
+        Tls12SocketFactory(SSLSocketFactory delegate) {
+            this.delegate = delegate;
+        }
+
+        private Socket enableTls(Socket socket) {
+            return enableTls(socket, null);
+        }
+
+        private Socket enableTls(Socket socket, String host) {
+            if (socket instanceof SSLSocket) {
+                SSLSocket ssl = (SSLSocket) socket;
+                // SNI: com factory customizada, o HttpsURLConnection do Android
+                // 4.4 não manda o nome do host no handshake e o Supabase/
+                // Cloudflare derruba a conexão. setHostname é método do
+                // SSLSocket do Android (não existe no Java padrão): reflexão,
+                // antes do handshake, sem quebrar se não existir.
+                if (host != null && host.length() > 0) {
+                    try {
+                        java.lang.reflect.Method setHostname = ssl.getClass()
+                                .getMethod("setHostname", String.class);
+                        setHostname.invoke(ssl, host);
+                    } catch (Exception ignored) {
+                    }
+                }
+                List<String> wanted = new ArrayList<String>();
+                for (String p : ssl.getSupportedProtocols()) {
+                    // Conscrypt oferece TLS 1.3; provider antigo, só até 1.2.
+                    if ("TLSv1.3".equals(p) || "TLSv1.2".equals(p)
+                            || "TLSv1.1".equals(p)) wanted.add(p);
+                }
+                if (!wanted.isEmpty()) {
+                    ssl.setEnabledProtocols(wanted.toArray(new String[wanted.size()]));
+                }
+            }
+            return socket;
+        }
+
+        @Override
+        public String[] getDefaultCipherSuites() {
+            return delegate.getDefaultCipherSuites();
+        }
+
+        @Override
+        public String[] getSupportedCipherSuites() {
+            return delegate.getSupportedCipherSuites();
+        }
+
+        @Override
+        public Socket createSocket(Socket s, String host, int port, boolean autoClose)
+                throws IOException {
+            return enableTls(delegate.createSocket(s, host, port, autoClose), host);
+        }
+
+        @Override
+        public Socket createSocket(String host, int port) throws IOException {
+            return enableTls(delegate.createSocket(host, port), host);
+        }
+
+        @Override
+        public Socket createSocket(String host, int port, InetAddress localHost, int localPort)
+                throws IOException {
+            return enableTls(delegate.createSocket(host, port, localHost, localPort), host);
+        }
+
+        @Override
+        public Socket createSocket(InetAddress host, int port) throws IOException {
+            return enableTls(delegate.createSocket(host, port),
+                    host == null ? null : host.getHostName());
+        }
+
+        @Override
+        public Socket createSocket(InetAddress address, int port,
+                                   InetAddress localAddress, int localPort) throws IOException {
+            return enableTls(delegate.createSocket(address, port, localAddress, localPort),
+                    address == null ? null : address.getHostName());
+        }
+    }
+
+    /** Aba Ferramentas do PDV: mesmas ações dos antigos botões sobrepostos. */
+    private class ToolsBridge {
+        @JavascriptInterface
+        public void print() {
+            if (!HOME_HOST.equals(currentHost)) return;
+            runOnUiThread(new Runnable() {
+                @Override public void run() { printer.choose(null); }
+            });
+        }
+
+        @JavascriptInterface
+        public void scan() {
+            if (!HOME_HOST.equals(currentHost)) return;
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    startActivityForResult(new Intent(MainActivity.this, ScannerActivity.class), REQ_SCAN);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void camera() {
+            if (!HOME_HOST.equals(currentHost)) return;
+            runOnUiThread(new Runnable() {
+                @Override public void run() { startCameraScanner(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void identify() {
+            if (!HOME_HOST.equals(currentHost)) return;
+            runOnUiThread(new Runnable() {
+                @Override public void run() { webView.loadUrl(HOME_URL + "identifica.html"); }
+            });
+        }
+    }
+
     /** Funções chamáveis pelo site: AndroidPrinter.printText(texto) e AndroidPrinter.selectPrinter() */
     private class PrintBridge {
         @JavascriptInterface
@@ -436,6 +948,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        // Android 4.4: sem sync, cookies/sessão podem se perder se o app for morto.
+        try { CookieSyncManager.getInstance().sync(); } catch (Exception ignored) { }
         if (webView != null) webView.onPause();
         super.onPause();
     }
