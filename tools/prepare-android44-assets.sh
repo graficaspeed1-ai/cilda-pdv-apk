@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-base="${PDV_SOURCE_URL:-https://cildabijueacessorios.netlify.app}"
+base="${PDV_SOURCE_URL:-https://cilda-biju-pdv-web.pages.dev}"
 assets="app/src/main/assets/cilda"
 source_dir="$assets/src"
 mkdir -p "$source_dir"
@@ -18,7 +18,6 @@ import re, sys
 from pathlib import Path
 p = Path(sys.argv[1])
 html = p.read_text(encoding='utf-8')
-# Netlify injects a public HUD script into its response; it is not part of the PDV and is removed from this APK-only copy.
 html = re.sub(r'<script\b[^>]*src=["\']/.netlify/scripts/hud[^"\']*["\'][^>]*>\s*</script>', '', html, flags=re.I)
 srcs = re.findall(r'<script\b[^>]*\bsrc=["\']([^"\']+)["\'][^>]*>\s*</script>', html, re.I)
 expected = ['app.js', 'config.js', 'sync.js', 'boot.js']
