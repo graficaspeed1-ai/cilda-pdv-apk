@@ -78,6 +78,13 @@ textarea{height:90px;border:1px solid #E4DFEA;border-radius:12px;padding:10px;fo
 .guser.on{background:#2A1B3D;color:#fff;border-color:#2A1B3D}
 .guser.on span{color:#D9CDE8}
 #st button{min-height:40px;margin-left:10px;padding:0 14px}
+#st .syncind{font-size:14px}
+.syncdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:#B7791F;vertical-align:middle}
+.syncind.sincronizado .syncdot{background:#1E7A4C}
+.syncind.pendente .syncdot{background:#B7791F}
+.syncind.offline .syncdot{background:#6F6579}
+.syncind.conferir{border-color:#A12D5F;color:#A12D5F;font-weight:bold}
+.syncind.conferir .syncdot{background:#A12D5F}
 @media (max-width:1000px){.card{width:100%;margin-right:0}}
 
 /* Redesenho visual 22/12/2026 (mesmo da web): so aparencia, cores da marca mantidas.
@@ -189,7 +196,7 @@ function pad(n){return ('0000'+n).slice(-4)}
 function z2(n){return ('0'+n).slice(-2)}
 function fh(t){var d=new Date(t);return z2(d.getDate())+'/'+z2(d.getMonth()+1)+' '+z2(d.getHours())+':'+z2(d.getMinutes())}
 function pm(s){s=String(s).replace(/^\s+|\s+$/g,'');if(s.indexOf(',')>-1)s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)||0}
-function rH(){var n=0,sum=0;S.forEach(function(s){if(today(s)){n++;sum+=s.tt}});$('#st').innerHTML='<b>'+esc(curU?curU.name:'Cilda')+'</b> · Caixa <b style="color:'+(C?'#1E7A4C':'#A12D5F')+'">'+(C?'aberto':'fechado')+'</b> · Hoje: <b>'+n+'</b> · <b>'+R(sum)+'</b><button data-a="trocar">Trocar vendedor</button>'}
+function rH(){var n=0,sum=0;S.forEach(function(s){if(today(s)){n++;sum+=s.tt}});$('#st').innerHTML='<b>'+esc(curU?curU.name:'Cilda')+'</b> · Caixa <b style="color:'+(C?'#1E7A4C':'#A12D5F')+'">'+(C?'aberto':'fechado')+'</b> · Hoje: <b>'+n+'</b> · <b>'+R(sum)+'</b>'+syncIndHtml()+'<button data-a="trocar">Trocar vendedor</button>'}
 function rN(){$('#nv').innerHTML=[['v','Vender'],['cx','Caixa'],['ft','Ferramentas'],['ac','Conta']].map(function(t){return '<button data-a="tab" data-c="'+t[0]+'"'+(t[0]==view?' class="cur"':'')+'>'+t[1]+'</button>'}).join('')}
 function rK(){var cs=['Todos','Cabelo','Pregadeiras','Brincos','Colares','Pulseiras','Anéis'];P.forEach(function(p){if(cs.indexOf(p.k)<0)cs.push(p.k)});$('#ch').innerHTML=cs.map(function(c){return '<button data-a="cat" data-c="'+esc(c)+'"'+(c==cat?' class="on"':'')+'>'+esc(c)+'</button>'}).join('')}
 function rP(){$('#pg').innerHTML=['Pix','Débito','Crédito','Dinheiro'].map(function(m){return '<button data-a="pay" data-c="'+m+'"'+(m==pay?' class="on"':'')+'>'+m+'</button>'}).join('')}
@@ -281,7 +288,7 @@ function sellersCard(){
 function syncCard(){
  return '<section class="card"><h2>Sincronização na nuvem (Supabase)</h2>'+
  '<p class="mut">Automática ao abrir e ao vender, usando a conta da loja salva (a mesma do PDV web). Se os dois lados mudarem, nada é apagado: ela para e pede conferência manual abaixo. O primeiro envio continua devendo ser do aparelho com os dados reais.</p>'+
- '<div class="r"><span class="mut">Estado</span><b id="sb_st">'+esc(sb.token?('Conectado: '+sb.email):'Desconectado')+'</b></div>'+
+ '<div class="r"><span class="mut">Estado</span><b id="sb_st">'+esc(syncText||(sb.token?('Conectado: '+sb.email):'Desconectado'))+'</b></div>'+
  '<input id="sb_email" placeholder="E-mail do PDV" value="'+esc(sb.email)+'" aria-label="E-mail">'+
  '<input id="sb_pass" type="password" placeholder="Senha" aria-label="Senha">'+
  '<div class="r"><button class="on" data-a="sblogin">Entrar</button></div>'+
@@ -449,7 +456,19 @@ function xhrT(method,path,body,token,cb,extra){
  setTimeout(function(){xFinish(0,'tempo esgotado')},30000);
  x.send(bodyText);
 }
-function sbStatus(t){var e=$('#sb_st');if(e)e.textContent=t}
+/* Estado da sincronizacao: fonte unica (syncText/syncKind). O texto detalhado
+   vai para a aba Conta (#sb_st) e o indicador do cabecalho mostra o resumo
+   com cor/ponto, derivado do mesmo texto - sem estado paralelo. */
+var syncText='',syncKind='pendente';
+function syncKindFromText(t){t=String(t||'');
+ if(t.indexOf('Sincronizado')==0)return 'sincronizado';
+ if(t.indexOf('Sem conexão')==0)return 'offline';
+ if(t.indexOf('Há dados diferentes')==0||t.indexOf('Envio pausado')==0||t.indexOf('Sincronização automática pausada')==0||t.indexOf('Ainda não há dados')==0||t.indexOf('A nuvem está no formato')==0||t.indexOf('Dados da nuvem')==0||t.indexOf('Produtos da nuvem')==0||t.indexOf('Conflito ou falha')==0||t.indexOf('Erro ao ler a nuvem')==0||t.indexOf('Falha no envio')==0)return 'conferir';
+ return 'pendente';}
+function syncLabel(k){return k=='sincronizado'?'Sincronizado':k=='offline'?'Sem conexão':k=='conferir'?'Conferir':'Pendente'}
+function syncIndHtml(){return '<button id="sync_ind" data-a="syncind" class="syncind '+syncKind+'" title="'+esc(syncText||syncLabel(syncKind))+'" aria-label="Sincronização: '+syncLabel(syncKind)+'. Toque para abrir a aba Conta"><span class="syncdot"></span>'+syncLabel(syncKind)+'</button>'}
+function updSyncInd(){var e=$('#sync_ind');if(!e)return;e.className='syncind '+syncKind;e.title=syncText||syncLabel(syncKind);e.setAttribute('aria-label','Sincronização: '+syncLabel(syncKind)+'. Toque para abrir a aba Conta');e.innerHTML='<span class="syncdot"></span>'+syncLabel(syncKind)}
+function sbStatus(t){syncText=String(t||'');syncKind=syncKindFromText(syncText);var e=$('#sb_st');if(e)e.textContent=syncText;updSyncInd()}
 
 
 /* PIN local de entrada, igual ao login inicial do PDV web (Administrador + PIN).
@@ -632,11 +651,12 @@ function sbLogin(){
    So baixa sozinho se este aparelho nao mudou desde a base; so envia sozinho
    se a nuvem nao mudou desde a base. Divergiu dos dois lados (ou base
    desconhecida/formato web): nao sobrescreve nada e pede conferencia manual. */
-var autoBusy=false,autoTimer=null,autoPoll=null;
+var autoBusy=false,autoTimer=null,autoPoll=null,autoAgain=false;
+function autoFinish(){autoBusy=false;if(autoAgain){autoAgain=false;setTimeout(function(){autoSync()},50)}}
 function dataHash(o){o=o||backupObj();return sha256Hex(JSON.stringify({v:1,p:o.p,s:o.s,c:o.c||null,h:o.h,fees:o.fees||[],users:(o.users||[]).map(function(u){return{id:u.id,name:u.name}}),cfg:{cols:o.cfg&&o.cfg.cols,auto:!!(o.cfg&&o.cfg.auto),url:o.cfg&&o.cfg.url}}))}
 function markSynced(rev){cfg.syncRev=rev;cfg.syncHash=dataHash();cfg.syncStore=sb.store;sv('cfg',cfg);sbStatus('Sincronizado (revisão '+rev+').')}
-function stopAutoSync(){if(autoTimer){clearTimeout(autoTimer);autoTimer=null}if(autoPoll){clearInterval(autoPoll);autoPoll=null}}
-function scheduleAutoSync(){if($('#gate')&&!$('#gate').hidden)return;if(autoTimer)clearTimeout(autoTimer);autoTimer=setTimeout(function(){autoSync()},1500)}
+function stopAutoSync(){autoAgain=false;if(autoTimer){clearTimeout(autoTimer);autoTimer=null}if(autoPoll){clearInterval(autoPoll);autoPoll=null}}
+function scheduleAutoSync(){if($('#gate')&&!$('#gate').hidden)return;if(syncKind=='sincronizado'||syncKind=='pendente')sbStatus('Sincronização pendente…');if(autoTimer)clearTimeout(autoTimer);autoTimer=setTimeout(function(){autoSync()},1500)}
 function startAutoSync(){stopAutoSync();if(!sb.token)return;autoSync();autoPoll=setInterval(function(){
  if(!sb.token||!sb.store||autoBusy)return;
  if(cfg.syncHash&&dataHash()!=cfg.syncHash)return autoSync();
@@ -646,22 +666,26 @@ function startAutoSync(){stopAutoSync();if(!sb.token)return;autoSync();autoPoll=
  });
 },20000)}
 function autoPush(snap){
+ /* Guarda: aparelho sem produtos E sem vendas nunca envia (nao apaga a nuvem
+    nem nada local); pausa a automatica e avisa no indicador/aba Conta. */
+ if(!P.length&&!S.length){autoFinish();sbStatus('Envio pausado: aparelho sem produtos/vendas. Nada foi enviado nem apagado. Baixe a nuvem ou confira na aba Conta antes de enviar.');return}
  var data=backupObj();data.atualizadoEm=new Date().toISOString();data.origem=sb.email;
  try{localStorage.setItem('cb_pre_sync',JSON.stringify(backupObj()))}catch(e){}
  xhr('PATCH','/rest/v1/snapshots?store_id=eq.'+sb.store+'&rev=eq.'+snap.rev,{data:data,rev:snap.rev+1},function(e2,rows){
-  autoBusy=false;
+  autoFinish();
   if(!e2&&(!rows||!rows.length))e2=new Error('a nuvem foi alterada em outro aparelho');
   if(e2)return sbStatus('Sincronização automática pausada: '+e2.message+'. Nada foi apagado; confira em Enviar/Baixar.');
   markSynced(snap.rev+1);
  },{'Prefer':'return=representation'});
 }
 function autoSync(){
- if(autoBusy||!sb.token)return;
+ if(autoBusy){autoAgain=true;return}
+ if(!sb.token)return;
  if(!sb.store){
   if(!sess||!sess.user_id)return;
   autoBusy=true;
   checkProfile(sb.token,sess.user_id,function(err,row){
-   autoBusy=false;
+   autoFinish();
    if(err)return sbStatus('Sem conexão para confirmar a loja. Os dados locais estão guardados.');
    sess.store_id=row.store_id;sess.role=row.role;sb.store=row.store_id;
    try{localStorage.setItem('cb_session',JSON.stringify(sess))}catch(e){}
@@ -671,19 +695,19 @@ function autoSync(){
  }
  autoBusy=true;sbStatus('Sincronizando…');
  sbFetchSnap(function(err,snap){
-  if(err){autoBusy=false;return sbStatus('Sem conexão para sincronizar agora. Os dados ficam neste aparelho.')}
-  if(!snap){autoBusy=false;return sbStatus('Ainda não há dados na nuvem. Faça o primeiro envio manual a partir do aparelho com os dados reais.')}
+  if(err){autoFinish();return sbStatus('Sem conexão para sincronizar agora. Os dados ficam neste aparelho.')}
+  if(!snap){autoFinish();return sbStatus('Ainda não há dados na nuvem. Faça o primeiro envio manual a partir do aparelho com os dados reais.')}
   var o=snap.data;
-  if(!o||!isArr(o.p)){autoBusy=false;return sbStatus('A nuvem está no formato do PDV web. Para não apagar nada, confira uma vez em Baixar/Enviar; depois a automática assume.')}
-  try{validBackup(o)}catch(e){autoBusy=false;return sbStatus('Dados da nuvem em formato incompatível. Nada foi alterado.')}
+  if(!o||!isArr(o.p)){autoFinish();return sbStatus('A nuvem está no formato do PDV web. Para não apagar nada, confira uma vez em Baixar/Enviar; depois a automática assume.')}
+  try{validBackup(o)}catch(e){autoFinish();return sbStatus('Dados da nuvem em formato incompatível. Nada foi alterado.')}
   var localHash=dataHash(),cloudHash=dataHash(o),baseRev=(cfg.syncStore==sb.store?cfg.syncRev:null),baseHash=(cfg.syncStore==sb.store?cfg.syncHash:null);
-  if(snap.rev==baseRev&&localHash==baseHash){autoBusy=false;return sbStatus('Sincronizado (revisão '+snap.rev+').')}
+  if(snap.rev==baseRev&&localHash==baseHash){autoFinish();return sbStatus('Sincronizado (revisão '+snap.rev+').')}
   if(snap.rev==baseRev&&localHash!=baseHash)return autoPush(snap);
   if(baseHash&&localHash==baseHash&&snap.rev>baseRev){
-   applyBackup(o);autoBusy=false;markSynced(snap.rev);toast('Dados atualizados da nuvem.');return;
+   applyBackup(o);autoFinish();markSynced(snap.rev);toast('Dados atualizados da nuvem.');return;
   }
-  if(localHash==cloudHash){autoBusy=false;return markSynced(snap.rev)}
-  autoBusy=false;
+  if(localHash==cloudHash){autoFinish();return markSynced(snap.rev)}
+  autoFinish();
   sbStatus('Há dados diferentes neste aparelho e na nuvem (revisão '+snap.rev+'). Nada foi apagado: confira e use Enviar ou Baixar uma vez; depois a automática assume.');
  });
 }
@@ -748,6 +772,7 @@ document.addEventListener('click',function(e){var b=up(e.target);if(!b)return;va
 if(a=='x'){if(e.target==b)$('#m').innerHTML='';return}
 if(a.indexOf('tool-')==0){var t=a.substring(5);if(window.AndroidTools&&AndroidTools[t])AndroidTools[t]();else if(t=='identify')location.href='identifica.html';else toast('Disponível no aplicativo do tablet');return}
 if(a=='tab')setView(c);
+else if(a=='syncind')setView('ac');
 else if(a=='cat'){cat=c;rK();rG()}
 else if(a=='pick')pick(c);
 else if(a=='opt'){$('#m').innerHTML='';add(c,v)}
@@ -788,6 +813,10 @@ $('#q').addEventListener('input',function(e){q=e.target.value.toLowerCase().repl
 $('#q').addEventListener('keydown',function(e){if(e.keyCode!=13)return;var l=flt(),x=pfCode(q)||(l.length==1?l[0]:null);if(x){pick(x.c);e.target.value='';q='';rG()}else toast('Produto não encontrado')});
 $('#at').addEventListener('change',rC);$('#dc').addEventListener('input',rC);var _cashEl=$('#cash');if(_cashEl)_cashEl.addEventListener('input',rC);
 ['g_pin','g_email','g_pass'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('keydown',function(ev){if(ev.keyCode==13)gateLogin()})});
+/* Internet voltou ou app reabriu/voltou ao primeiro plano: retoma a
+   sincronizacao na hora (autoBusy/autoAgain evitam duplicada simultanea). */
+window.addEventListener('online',function(){autoSync()});
+document.addEventListener('visibilitychange',function(){var h=document.hidden!==undefined?document.hidden:document.webkitHidden;if(!h)autoSync()});
 bootGate();
 </script>
 </body>
