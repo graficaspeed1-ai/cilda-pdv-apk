@@ -137,6 +137,16 @@ body.kb #gr:after{content:'';display:block;width:100%;height:52vh}
 body.kb .ov{align-items:flex-start;overflow:auto;padding:16px 0 55vh}
 body.kb #gate{align-items:flex-start;overflow:auto;padding-bottom:55vh}
 body.kb #t{bottom:54vh}
+/* Carrinho sem sobreposicao 29/12/2026: com o teclado aberto a altura cai
+   e os filhos flex do aside encolhiam abaixo do conteudo, sobrepondo as
+   linhas (atacado/desconto/subtotal/total/pagamento) e o botao Finalizar.
+   Linhas nao encolhem; quem rola e o aside inteiro. So #ci flexiona. */
+aside>*{-webkit-flex-shrink:0;flex-shrink:0}
+header,#q,#ch{-webkit-flex-shrink:0;flex-shrink:0}
+#ci{-webkit-flex:1 1 auto;flex:1 1 auto;min-height:60px}
+aside label.r,aside .r{min-height:44px}
+#fn{-webkit-flex-shrink:0;flex-shrink:0}
+.g2 button{-webkit-flex-shrink:0;flex-shrink:0}
 </style>
 </head>
 <body>
