@@ -117,6 +117,15 @@ input{font-size:16px}
 #g_btn{min-height:56px;font-size:17px}
 #t{font-size:15px;border-radius:12px}
 @media (max-width:900px){nav button{padding:10px 12px;font-size:15px}}
+/* Percepcao de velocidade 28/12/2026: reacao imediata ao toque, validacao
+   na hora e formatacao automatica. So aparencia/feedback, sem mudar regra. */
+*{-webkit-tap-highlight-color:transparent}
+button:active,.op:active,.guser:active{-webkit-transform:scale(.98);transform:scale(.98);background:#EFE9F4}
+button.on:active{background:#2A1B3D}
+.fin:active,.fin.on:active{background:#8F2A5C}
+.pc:active{-webkit-transform:scale(.98);transform:scale(.98)}
+input.inv{border-color:#C0392B!important;background:#FDECEA}
+#t{-webkit-box-shadow:0 6px 20px rgba(42,27,61,.35);box-shadow:0 6px 20px rgba(42,27,61,.35)}
 </style>
 </head>
 <body>
@@ -815,6 +824,23 @@ $('#at').addEventListener('change',rC);$('#dc').addEventListener('input',rC);var
 ['g_pin','g_email','g_pass'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('keydown',function(ev){if(ev.keyCode==13)gateLogin()})});
 /* Internet voltou ou app reabriu/voltou ao primeiro plano: retoma a
    sincronizacao na hora (autoBusy/autoAgain evitam duplicada simultanea). */
+/* ---- Percepcao de velocidade: validacao na hora + formatacao automatica ----
+   Nao muda regra de venda/caixa/sync: so marca campo invalido enquanto digita
+   e formata moeda ao sair do campo. A venda ja e otimista (grava local e
+   sincroniza depois); o toast confirma na hora. */
+function fmtMoeda(el){if(!el||!String(el.value).replace(/^\s+|\s+$/g,''))return;var v=pm(el.value);el.value=v.toFixed(2).replace('.',',')}
+function marcaInv(el,bad){if(el&&el.classList)el.classList[bad?'add':'remove']('inv')}
+document.addEventListener('input',function(e){
+ var el=e.target;if(!el||!el.id)return;
+ if(el.id=='dc'){var d=parseFloat(el.value);marcaInv(el,el.value!==''&&(isNaN(d)||d<0||d>100))}
+ else if(el.id=='cash'){var cs=calc(),v=pm(el.value);marcaInv(el,el.value!==''&&v<cs.tt)}
+ else if(el.id=='g_pin'||el.id=='u_pin'||el.id=='new_pin'){el.value=el.value.replace(/\D/g,'').slice(0,8);marcaInv(el,el.value!==''&&el.value.length<4)}
+});
+document.addEventListener('focusout',function(e){
+ var el=e.target;if(!el||!el.id)return;
+ if(el.id=='cash'||el.id=='c_f'||el.id=='c_f2'||el.id=='c_v'||el.id=='c_c')fmtMoeda(el);
+ if(el.id=='dc'&&el.value!==''){var d=Math.min(100,Math.max(0,parseFloat(el.value)||0));el.value=d;marcaInv(el,false);rC()}
+});
 window.addEventListener('online',function(){autoSync()});
 document.addEventListener('visibilitychange',function(){var h=document.hidden!==undefined?document.hidden:document.webkitHidden;if(!h)autoSync()});
 bootGate();
