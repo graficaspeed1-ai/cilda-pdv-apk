@@ -126,6 +126,17 @@ button.on:active{background:#2A1B3D}
 .pc:active{-webkit-transform:scale(.98);transform:scale(.98)}
 input.inv{border-color:#C0392B!important;background:#FDECEA}
 #t{-webkit-box-shadow:0 6px 20px rgba(42,27,61,.35);box-shadow:0 6px 20px rgba(42,27,61,.35)}
+
+/* Teclado virtual 28/12/2026: no tablet o teclado cobre a metade de baixo
+   sem encolher a pagina. Com um campo focado (body.kb), cada area rolavel
+   ganha espaco extra embaixo e o JS rola o campo para acima do teclado,
+   para desconto/dinheiro/botoes de pagamento nao ficarem escondidos. */
+body.kb aside:after{content:'';display:block;-webkit-flex:none;flex:none;height:52vh}
+body.kb .pg:after{content:'';display:block;width:100%;height:52vh}
+body.kb #gr:after{content:'';display:block;width:100%;height:52vh}
+body.kb .ov{align-items:flex-start;overflow:auto;padding:16px 0 55vh}
+body.kb #gate{align-items:flex-start;overflow:auto;padding-bottom:55vh}
+body.kb #t{bottom:54vh}
 </style>
 </head>
 <body>
@@ -848,6 +859,75 @@ document.addEventListener('focusout',function(e){
 });
 window.addEventListener('online',function(){autoSync()});
 document.addEventListener('visibilitychange',function(){var h=document.hidden!==undefined?document.hidden:document.webkitHidden;if(!h)autoSync()});
+
+/* ---- Teclado virtual nao tapa o campo (28/12/2026) ----
+   Ao focar input/textarea/select: marca body.kb (espaco rolavel extra no
+   CSS) e rola o campo para a faixa visivel acima do teclado, com
+   tentativas atrasadas porque o teclado demora a abrir. Se a WebView
+   encolher a pagina (resize), a faixa visivel e a altura atual; se o
+   teclado so sobrepuser (foto do tablet), assume os 45% de baixo tapados.
+   Nao mexe em venda/leitor/sincronizacao: so rolagem e classe no body. */
+var kbMaxH=window.innerHeight||0,kbEl=null;
+function kbEditable(el){
+ if(!el||!el.tagName)return false;
+ var t=String(el.tagName).toLowerCase();
+ if(t=='textarea'||t=='select')return true;
+ if(t!='input')return false;
+ var ty=String(el.type||'text').toLowerCase();
+ return ty!='checkbox'&&ty!='radio'&&ty!='button'&&ty!='submit'&&ty!='hidden'&&ty!='file';
+}
+function kbVisibleH(){
+ var h=window.innerHeight||document.documentElement.clientHeight||0;
+ if(window.visualViewport&&window.visualViewport.height)return Math.min(h,window.visualViewport.height);
+ if(kbMaxH&&h<kbMaxH*0.85)return h;
+ return Math.round(h*0.55);
+}
+function kbScroller(el){
+ var n=el.parentNode;
+ while(n&&n!=document.body){
+  var s=window.getComputedStyle?window.getComputedStyle(n):null;
+  if(s&&(s.overflowY=='auto'||s.overflowY=='scroll')&&n.scrollHeight>n.clientHeight+4)return n;
+  n=n.parentNode;
+ }
+ return null;
+}
+function kbReveal(){
+ var el=kbEl;
+ if(!el||document.activeElement!=el||!el.getBoundingClientRect)return;
+ var vis=kbVisibleH(),r=el.getBoundingClientRect(),delta=0;
+ if(r.bottom>vis-18)delta=r.bottom-(vis-18);
+ else if(r.top<64)delta=r.top-64;
+ if(delta){
+  var sc=kbScroller(el);
+  if(sc)sc.scrollTop+=delta;else window.scrollBy(0,delta);
+ }
+ r=el.getBoundingClientRect();
+ if(r.bottom>vis-18&&el.scrollIntoView){try{el.scrollIntoView(false)}catch(e){}}
+}
+function kbSchedule(){var ds=[60,300,650],i;for(i=0;i<ds.length;i++)setTimeout(kbReveal,ds[i])}
+function kbOnFocus(e){
+ if(!kbEditable(e.target))return;
+ kbEl=e.target;
+ if(document.body.classList)document.body.classList.add('kb');
+ kbSchedule();
+}
+document.addEventListener('focusin',kbOnFocus);
+document.addEventListener('focus',kbOnFocus,true);
+document.addEventListener('focusout',function(){
+ setTimeout(function(){
+  if(kbEditable(document.activeElement))return;
+  kbEl=null;
+  if(document.body.classList)document.body.classList.remove('kb');
+ },250);
+});
+window.addEventListener('resize',function(){
+ var h=window.innerHeight||0;
+ if(!kbEl&&h>kbMaxH)kbMaxH=h;
+ if(kbEl)kbSchedule();
+});
+window.addEventListener('orientationchange',function(){
+ setTimeout(function(){kbMaxH=window.innerHeight||kbMaxH;if(kbEl)kbSchedule()},400);
+});
 bootGate();
 </script>
 </body>
