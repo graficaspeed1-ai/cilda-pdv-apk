@@ -13,7 +13,7 @@ android {
         versionCode project.providers.environmentVariable('GITHUB_RUN_NUMBER').getOrElse('1').toInteger()
         // 1.1.0 (29/12/2026): ajuste para o segundo tablet SM-P555M (Tab A 9.7).
         // versionCode continua subindo a cada build do GitHub Actions.
-        versionName '1.1.0'
+        versionName '1.1.1'
     }
 
     signingConfigs {
