@@ -10,6 +10,7 @@ import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -36,6 +37,7 @@ import com.google.zxing.integration.android.IntentResult;
 import org.conscrypt.Conscrypt;
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -70,6 +72,7 @@ import javax.net.ssl.X509TrustManager;
  * Suporta upload de arquivo e foto pela câmera (input type=file).
  */
 public class MainActivity extends Activity {
+    private static final String TAG = "CildaPDV";
     private WebView webView;
     private static final String HOME_URL = "https://cildabijueacessorios.netlify.app/";
     private static final String HOME_HOST = "cildabijueacessorios.netlify.app";
@@ -145,7 +148,82 @@ public class MainActivity extends Activity {
             + "'));document.head.appendChild(s);} }catch(e){}})();";
 
     private ThermalPrinter printer;
-    private volatile String currentHost = HOME_HOST; // app só abre o PDV; onPageStarted atualiza ao navegar
+
+    // Segurança das pontes JS (AndroidPrinter/AndroidHttp/AndroidTools):
+    // addJavascriptInterface NÃO é escopável por origem (nem no Android novo;
+    // a interface entra em toda página/frame carregado no WebView e só sai no
+    // próximo carregamento após removeJavascriptInterface). Por isso:
+    //  1) navegação do WebView só aceita os documentos confiáveis embutidos
+    //     (isTrustedDocumentUrl); link externo abre fora do app, sem pontes;
+    //  2) ao sair para página não confiável (redirect, voltar, erro), as
+    //     pontes são removidas e trustedPageActive=false bloqueia qualquer
+    //     chamada residual da página já carregada;
+    //  3) cada método de ponte confere trustedPageActive antes de agir.
+    // Começa false: só vira true no onPageStarted de documento confiável.
+    private volatile boolean trustedPageActive = false;
+    private volatile boolean bridgesInstalled = false;
+    private boolean sslErrorPageShown = false;
+    private final PrintBridge printBridge = new PrintBridge();
+    private final HttpBridge httpBridge = new HttpBridge();
+    private final ToolsBridge toolsBridge = new ToolsBridge();
+
+    private void installBridges() {
+        if (webView == null || bridgesInstalled) return;
+        webView.addJavascriptInterface(printBridge, "AndroidPrinter");
+        webView.addJavascriptInterface(httpBridge, "AndroidHttp");
+        webView.addJavascriptInterface(toolsBridge, "AndroidTools");
+        bridgesInstalled = true;
+    }
+
+    private void removeBridges() {
+        if (webView == null || !bridgesInstalled) return;
+        // removeJavascriptInterface existe desde a API 11 (tablet é API 19).
+        webView.removeJavascriptInterface("AndroidPrinter");
+        webView.removeJavascriptInterface("AndroidHttp");
+        webView.removeJavascriptInterface("AndroidTools");
+        bridgesInstalled = false;
+    }
+
+    /**
+     * Único conteúdo que pode rodar dentro do WebView com as pontes: os
+     * documentos embutidos no APK, servidos na origem histórica do PDV
+     * (preserva o localStorage). Qualquer outra URL é externa/não confiável.
+     */
+    private boolean isTrustedDocumentUrl(String url) {
+        if (url == null) return false;
+        try {
+            Uri uri = Uri.parse(url);
+            if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
+            if (!HOME_HOST.equalsIgnoreCase(uri.getHost())) return false;
+            if (uri.getUserInfo() != null) return false;
+            int port = uri.getPort();
+            if (port != -1 && port != 443) return false;
+            String path = uri.getPath();
+            return path == null || path.length() == 0 || "/".equals(path)
+                    || "/index.html".equals(path)
+                    || "/identifica.html".equals(path)
+                    || "/leitor.html".equals(path);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /** Abre link fora do WebView (navegador/app externo), sem as pontes JS. */
+    private void openExternal(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            Log.w(TAG, "Sem aplicativo para abrir link externo");
+            Toast.makeText(this, "Nenhum aplicativo para abrir este link",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static String escapeHtml(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;").replace("'", "&#39;");
+    }
 
     private ValueCallback<Uri> uploadMsg;
     private ValueCallback<Uri[]> uploadMsgArray;
@@ -157,7 +235,11 @@ public class MainActivity extends Activity {
     private WebResourceResponse getBundledResource(String requestUrl) {
         try {
             Uri uri = Uri.parse(requestUrl);
-            if (!HOME_HOST.equals(uri.getHost())) return null;
+            if (!"https".equalsIgnoreCase(uri.getScheme())) return null;
+            if (!HOME_HOST.equalsIgnoreCase(uri.getHost())) return null;
+            if (uri.getUserInfo() != null) return null;
+            int port = uri.getPort();
+            if (port != -1 && port != 443) return null;
             String path = uri.getPath();
             String asset = null;
             String mime = "text/javascript";
@@ -177,7 +259,8 @@ public class MainActivity extends Activity {
         try {
             Uri uri = Uri.parse(url);
             String path = uri.getPath();
-            return HOME_HOST.equals(uri.getHost()) &&
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && HOME_HOST.equalsIgnoreCase(uri.getHost()) &&
                     (path == null || path.length() == 0 || "/".equals(path) || "/index.html".equals(path));
         } catch (Exception ignored) {
             return false;
@@ -204,9 +287,9 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         printer = new ThermalPrinter(this);
-        webView.addJavascriptInterface(new PrintBridge(), "AndroidPrinter");
-        webView.addJavascriptInterface(new HttpBridge(), "AndroidHttp");
-        webView.addJavascriptInterface(new ToolsBridge(), "AndroidTools");
+        // Pontes só para a primeira página, que é o documento confiável
+        // embutido; navegação posterior passa por shouldOverrideUrlLoading.
+        installBridges();
         FrameLayout root = new FrameLayout(this);
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -217,7 +300,19 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(true);
+        // A página confiável é servida dos assets na origem HTTPS histórica;
+        // nada do PDV precisa ler file:// ou content:// de dentro da página
+        // (foto de produto entra pelo seletor de arquivos/câmera do Android).
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        if (Build.VERSION.SDK_INT >= 16) {
+            settings.setAllowFileAccessFromFileURLs(false);
+            settings.setAllowUniversalAccessFromFileURLs(false);
+        }
+        settings.setGeolocationEnabled(false);
+        settings.setSaveFormData(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(false);
@@ -227,7 +322,11 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         if (Build.VERSION.SDK_INT >= 21) {
-            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+            // Página HTTPS não carrega recurso HTTP (sem conteúdo misto).
+            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            settings.setSafeBrowsingEnabled(true);
         }
 
         CookieSyncManager.createInstance(this);
@@ -242,7 +341,9 @@ public class MainActivity extends Activity {
                     return;
                 }
                 Uri origin = Uri.parse(request.getOrigin().toString());
-                if (!HOME_HOST.equals(origin.getHost())) {
+                if (!trustedPageActive
+                        || !"https".equalsIgnoreCase(origin.getScheme())
+                        || !HOME_HOST.equalsIgnoreCase(origin.getHost())) {
                     request.deny();
                     return;
                 }
@@ -302,6 +403,22 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+                // Sem cleartext nem leitura local de dentro da página, também
+                // no Android 4.4 (onde usesCleartextTraffic é ignorado):
+                // recurso http://, file:// ou content:// é bloqueado aqui.
+                // Imagem de produto precisa ser https:// (ex.: Supabase).
+                String scheme = null;
+                try {
+                    scheme = Uri.parse(url).getScheme();
+                } catch (Exception ignored) {
+                }
+                if ("http".equalsIgnoreCase(scheme)
+                        || "file".equalsIgnoreCase(scheme)
+                        || "content".equalsIgnoreCase(scheme)) {
+                    Log.w(TAG, "Recurso bloqueado por esquema inseguro: " + scheme);
+                    return new WebResourceResponse("text/plain", "UTF-8",
+                            new ByteArrayInputStream(new byte[0]));
+                }
                 WebResourceResponse bundled = getBundledResource(url);
                 if (bundled != null) return bundled;
                 return super.shouldInterceptRequest(view, url);
@@ -309,20 +426,68 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                if (url.startsWith("http://") || url.startsWith("https://")) {
+                if (url == null) return true;
+                // Só os documentos embutidos rodam dentro do WebView (com pontes).
+                if (isTrustedDocumentUrl(url)) {
+                    installBridges();
                     view.loadUrl(url);
-                } else {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                    } catch (Exception ignored) {
+                    return true;
+                }
+                Uri uri = Uri.parse(url);
+                String scheme = uri.getScheme() == null ? ""
+                        : uri.getScheme().toLowerCase(java.util.Locale.US);
+                // http:// do próprio PDV sobe para o documento HTTPS embutido.
+                if ("http".equals(scheme) && HOME_HOST.equalsIgnoreCase(uri.getHost())) {
+                    String path = uri.getPath();
+                    if (path == null || path.length() == 0 || "/".equals(path)
+                            || "/index.html".equals(path)
+                            || "/identifica.html".equals(path)
+                            || "/leitor.html".equals(path)) {
+                        installBridges();
+                        view.loadUrl("https://" + HOME_HOST
+                                + (path == null || path.length() == 0 ? "/" : path)
+                                + (uri.getEncodedQuery() == null ? ""
+                                        : "?" + uri.getEncodedQuery())
+                                + (uri.getEncodedFragment() == null ? ""
+                                        : "#" + uri.getEncodedFragment()));
+                        return true;
                     }
                 }
+                // Link HTTPS externo: abre no navegador, fora do WebView e
+                // sem as pontes; o PDV continua aberto atrás, intacto.
+                if ("https".equals(scheme)) {
+                    openExternal(url);
+                    return true;
+                }
+                // Esquemas de ação conhecidos (rawbt: é a impressão RawBT).
+                if ("tel".equals(scheme) || "mailto".equals(scheme)
+                        || "sms".equals(scheme) || "smsto".equals(scheme)
+                        || "geo".equals(scheme) || "rawbt".equals(scheme)) {
+                    openExternal(url);
+                    return true;
+                }
+                // http:// externo, intent://, file://, javascript:, data: etc.:
+                // bloqueados. intent:// em especial lançaria componentes de
+                // outros apps a partir de um link.
+                Log.w(TAG, "Navegação bloqueada por esquema: " + scheme);
+                Toast.makeText(MainActivity.this,
+                        "Link bloqueado por segurança", Toast.LENGTH_LONG).show();
                 return true;
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
+                if (!isTrustedDocumentUrl(url)) return;
+                if (!bridgesInstalled) {
+                    // Chegou ao PDV por redirect/voltar sem passar por
+                    // shouldOverrideUrlLoading e as pontes tinham sido
+                    // removidas: reinstala e recarrega uma vez para a página
+                    // nascer com AndroidHttp/AndroidPrinter/AndroidTools.
+                    installBridges();
+                    view.reload();
+                    return;
+                }
                 runJs(view, TRACK_JS);
                 runJs(view, PRINT_JS);
                 // Sem injeção de layout: TABLET_MODE_JS/MOBILE_MODE_JS eram para o DOM do
@@ -332,31 +497,67 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 super.onPageStarted(view, url, favicon);
-                String h = null;
-                try {
-                    h = Uri.parse(url).getHost();
-                } catch (Exception ignored) {
+                // Redirect do servidor e voltar/avançar NÃO passam por
+                // shouldOverrideUrlLoading; é aqui que a confiança é refeita.
+                boolean trusted = isTrustedDocumentUrl(url);
+                trustedPageActive = trusted;
+                if (trusted) {
+                    sslErrorPageShown = false;
+                } else {
+                    removeBridges();
+                    Log.w(TAG, "Página não confiável no WebView; pontes removidas");
                 }
-                currentHost = h == null ? "" : h;
             }
 
             @Override
             public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
-                String host = Uri.parse(error.getUrl()).getHost();
-                if (HOME_HOST.equals(host)) {
-                    handler.proceed();
-                } else {
-                    handler.cancel();
+                // NUNCA prosseguir com erro de certificado, nem para o host
+                // do PDV: era isso que permitia a uma rede maliciosa servir
+                // uma página falsa na origem confiável e usar as pontes e o
+                // localStorage. O documento do PDV é embutido no APK e nem
+                // precisa de rede; erro aqui é bloqueio, com aviso na tela.
+                handler.cancel();
+                String failingUrl = error == null ? null : error.getUrl();
+                String host = null;
+                try {
+                    host = Uri.parse(failingUrl).getHost();
+                } catch (Exception ignored) {
                 }
+                Log.w(TAG, "Erro SSL bloqueado (código "
+                        + (error == null ? -1 : error.getPrimaryError())
+                        + ") host=" + host);
+                if (!isTrustedDocumentUrl(failingUrl) || sslErrorPageShown) return;
+                sslErrorPageShown = true;
+                trustedPageActive = false;
+                removeBridges();
+                final WebView v = view;
+                v.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(MainActivity.this,
+                                "Conexão segura falhou: certificado não confirmado",
+                                Toast.LENGTH_LONG).show();
+                        String html = "<html><body style='font-family:sans-serif;text-align:center;padding:60px'>"
+                                + "<h2>Conexão segura falhou</h2>"
+                                + "<p>O certificado do servidor não pôde ser confirmado. "
+                                + "Por segurança, a página não foi aberta.</p>"
+                                + "<p>Confira a rede Wi-Fi (evite rede desconhecida) e toque abaixo.</p>"
+                                + "<p><a href='" + HOME_URL + "' style='font-size:24px'>Tentar novamente</a></p>"
+                                + "</body></html>";
+                        v.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+                    }
+                });
             }
 
             @Override
             public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                 // On Android 4.4 this callback also fires for subresources (fonts/images); do not replace the whole PDV for those.
                 if (!isHomeDocumentUrl(failingUrl)) return;
+                trustedPageActive = false;
+                removeBridges();
                 String html = "<html><body style='font-family:sans-serif;text-align:center;padding:60px'>"
                         + "<h2>Sem conexão com o PDV</h2>"
-                        + "<p>" + description + "</p>"
+                        + "<p>" + escapeHtml(description) + "</p>"
                         + "<p>Verifique o Wi-Fi e toque abaixo.</p>"
                         + "<p><a href='" + HOME_URL + "' style='font-size:24px'>Tentar novamente</a></p>"
                         + "</body></html>";
@@ -454,6 +655,7 @@ public class MainActivity extends Activity {
     }
 
     private void fillBarcode(String code) {
+        if (!trustedPageActive) return;
         runJs(webView, TRACK_JS);
         runJs(webView, "window.__fillBarcode(" + JSONObject.quote(code) + ");");
     }
@@ -519,16 +721,22 @@ public class MainActivity extends Activity {
      * HTTPS com o Supabase (login/sync falhavam como "sem conexão", mesmo com
      * e-mail e senha certos). Aqui a requisição sai pelo Java, com TLS 1.2
      * forçado, e o resultado volta ao JS em window.__androidHttpCb(id, status, texto).
-     * Status 0 = falha de rede/TLS. Só aceita https para o host do Supabase do PDV
-     * e só a partir da página do próprio PDV (HOME_HOST).
+     * Status 0 = falha de rede/TLS. Só aceita https para o host do Supabase do PDV,
+     * nos caminhos /auth/v1/ e /rest/v1/ que o PDV usa, e só a partir do
+     * documento confiável embutido (trustedPageActive).
      */
     private class HttpBridge {
         @JavascriptInterface
         public void request(final String id, final String method, final String url,
                             final String headersJson, final String body) {
             if (id == null || !id.matches("[A-Za-z0-9_-]{1,32}")) return;
-            if (!HOME_HOST.equals(currentHost)) {
-                httpCallback(id, 0, "origem não reconhecida: " + currentHost);
+            if (!trustedPageActive) {
+                Log.w(TAG, "AndroidHttp recusado: página não confiável");
+                httpCallback(id, 0, "origem não reconhecida");
+                return;
+            }
+            if (body != null && body.length() > 32 * 1024 * 1024) {
+                httpCallback(id, 0, "corpo grande demais");
                 return;
             }
             Thread t = new Thread(new Runnable() {
@@ -539,9 +747,13 @@ public class MainActivity extends Activity {
                     HttpURLConnection conn = null;
                     try {
                         URL u = new URL(url);
+                        String path = u.getPath() == null ? "" : u.getPath();
                         if (!"https".equalsIgnoreCase(u.getProtocol())
                                 || !SUPABASE_HOST.equalsIgnoreCase(u.getHost())
-                                || (u.getPort() != -1 && u.getPort() != 443)) {
+                                || u.getUserInfo() != null
+                                || (u.getPort() != -1 && u.getPort() != 443)
+                                || !(path.startsWith("/auth/v1/")
+                                        || path.startsWith("/rest/v1/"))) {
                             throw new IOException("destino não permitido");
                         }
                         String m = method == null ? "GET" : method.toUpperCase();
@@ -567,7 +779,10 @@ public class MainActivity extends Activity {
                                         || "Authorization".equalsIgnoreCase(k)
                                         || "Content-Type".equalsIgnoreCase(k)
                                         || "Prefer".equalsIgnoreCase(k)) {
-                                    conn.setRequestProperty(k, headers.optString(k, ""));
+                                    String value = headers.optString(k, "");
+                                    if (value.length() <= 8192) {
+                                        conn.setRequestProperty(k, value);
+                                    }
                                 }
                             }
                         }
@@ -666,7 +881,9 @@ public class MainActivity extends Activity {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (webView == null) return;
+                // Não injeta JS (nem a resposta do Supabase) em página que
+                // deixou de ser o documento confiável.
+                if (webView == null || !trustedPageActive) return;
                 String js = "window.__androidHttpCb&&window.__androidHttpCb("
                         + jsQuote(id) + "," + status + "," + jsQuote(text == null ? "" : text) + ");";
                 if (Build.VERSION.SDK_INT >= 19) {
@@ -883,58 +1100,74 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Aba Ferramentas do PDV: mesmas ações dos antigos botões sobrepostos. */
+    /** Aba Ferramentas do PDV: mesmas ações dos antigos botões sobrepostos.
+     *  Só a partir do documento confiável; confere de novo na thread da UI. */
     private class ToolsBridge {
         @JavascriptInterface
         public void print() {
-            if (!HOME_HOST.equals(currentHost)) return;
+            if (!trustedPageActive) return;
             runOnUiThread(new Runnable() {
-                @Override public void run() { printer.choose(null); }
+                @Override public void run() {
+                    if (trustedPageActive) printer.choose(null);
+                }
             });
         }
 
         @JavascriptInterface
         public void scan() {
-            if (!HOME_HOST.equals(currentHost)) return;
+            if (!trustedPageActive) return;
             runOnUiThread(new Runnable() {
                 @Override public void run() {
-                    startActivityForResult(new Intent(MainActivity.this, ScannerActivity.class), REQ_SCAN);
+                    if (trustedPageActive) {
+                        startActivityForResult(new Intent(MainActivity.this, ScannerActivity.class), REQ_SCAN);
+                    }
                 }
             });
         }
 
         @JavascriptInterface
         public void camera() {
-            if (!HOME_HOST.equals(currentHost)) return;
+            if (!trustedPageActive) return;
             runOnUiThread(new Runnable() {
-                @Override public void run() { startCameraScanner(); }
+                @Override public void run() {
+                    if (trustedPageActive) startCameraScanner();
+                }
             });
         }
 
         @JavascriptInterface
         public void identify() {
-            if (!HOME_HOST.equals(currentHost)) return;
+            if (!trustedPageActive) return;
             runOnUiThread(new Runnable() {
-                @Override public void run() { webView.loadUrl(HOME_URL + "identifica.html"); }
+                @Override public void run() {
+                    if (!trustedPageActive) return;
+                    installBridges();
+                    webView.loadUrl(HOME_URL + "identifica.html");
+                }
             });
         }
     }
 
-    /** Funções chamáveis pelo site: AndroidPrinter.printText(texto) e AndroidPrinter.selectPrinter() */
+    /** Funções chamáveis pelo PDV: AndroidPrinter.printText(texto) e AndroidPrinter.selectPrinter() */
     private class PrintBridge {
         @JavascriptInterface
         public void printText(String text) {
-            if (!HOME_HOST.equals(currentHost)) return;
+            if (!trustedPageActive || text == null || text.length() == 0) return;
+            // Recibo real tem poucos KB; teto generoso só barra abuso/loop.
+            if (text.length() > 262144) {
+                Log.w(TAG, "AndroidPrinter recusado: texto grande demais");
+                return;
+            }
             printer.print(text);
         }
 
         @JavascriptInterface
         public void selectPrinter() {
-            if (!HOME_HOST.equals(currentHost)) return;
+            if (!trustedPageActive) return;
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    printer.choose(null);
+                    if (trustedPageActive) printer.choose(null);
                 }
             });
         }
